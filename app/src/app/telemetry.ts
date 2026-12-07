@@ -9,6 +9,7 @@ import {
   peekPendingCrashReport,
 } from "../store/settings";
 import { createTelemetry, telemetryConfig } from "../telemetry/client";
+import { type ChartGestureEvent } from "../telemetry/chartGesture";
 import { type ErrorContext } from "../telemetry/events";
 import { createRateLimiter } from "../telemetry/rateLimit";
 import { LaunchTiming } from "../../modules/launch-timing";
@@ -22,6 +23,7 @@ import { markStartup, startupMarks } from "./startupMarks";
 // decides what is sent lives in src/telemetry/ and is unit-tested.
 
 const MAX_EVENTS_PER_CONTEXT = 10; // an hour, within the overall 30
+const MAX_CHART_GESTURES = 10; // an hour, within the overall 30
 
 const OS_NAMES: Partial<Record<typeof Platform.OS, string>> = {
   ios: "iOS",
@@ -145,4 +147,15 @@ export function reportStartupOnFirstLayout(): void {
       : undefined;
     telemetry.capture(startupEvent(startupMarks, native));
   }, 1000);
+}
+
+// Its own cap, so a session of pinching can't use up the hourly budget that
+// error reports share.
+const chartGestureLimiter = createRateLimiter(MAX_CHART_GESTURES);
+
+/** A finished pinch or pan on a history chart (`chart_gesture`). */
+export function reportChartGesture(event: ChartGestureEvent): void {
+  if (!config) return;
+  if (!chartGestureLimiter.tryAcquire(Date.now())) return;
+  telemetry.capture(event);
 }

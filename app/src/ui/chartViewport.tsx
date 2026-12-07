@@ -32,6 +32,13 @@ import {
   type Viewport,
   zoomViewport,
 } from "../lib/chartViewport";
+import { reportChartGesture } from "../app/telemetry";
+import {
+  chartGestureEvent,
+  type ChartGestureLog,
+  logChartGesture,
+  startChartGestureLog,
+} from "../telemetry/chartGesture";
 import { useScrollLock } from "./scrollLock";
 import { useTheme } from "./theme";
 import { useMountEffect } from "./useMountEffect";
@@ -133,17 +140,55 @@ export function useChartViewport(full: TimeRange): ChartViewport {
     setViewport((v) => zoomViewport(v, factor, anchorPx / width, minSpan));
   };
 
-  const setGesture = (next: GestureState, effect?: GestureEffect) => {
+  // What happened in this gesture, sent as `chart_gesture` when it ends
+  // (opt-in error reports only; see src/telemetry/chartGesture.ts).
+  const log = useRef<ChartGestureLog | null>(null);
+  const isZoomed = viewport.start > 0 || viewport.end < 1;
+
+  type TouchPhase = "start" | "move" | "end" | "cancel";
+  const setGesture = (
+    phase: TouchPhase,
+    next: GestureState,
+    effect?: GestureEffect,
+  ) => {
+    const now = performance.now();
+    if (gesture.current.mode === "idle" && next.mode !== "idle") {
+      log.current = startChartGestureLog(now, isZoomed);
+    }
     gesture.current = next;
-    if (holdsScroll(next)) lockScroll();
-    else unlockScroll();
+    const current = log.current;
+    if (current) {
+      logChartGesture(
+        current,
+        next,
+        phase === "move" ? { zoom: effect?.zoom?.factor } : null,
+      );
+    }
+    if (holdsScroll(next)) {
+      if (current && current.lockMs === undefined) {
+        current.lockMs = now - current.startMs;
+      }
+      lockScroll();
+    } else {
+      unlockScroll();
+    }
     if (effect?.zoom) {
       zoom(effect.zoom.factor, effect.zoom.anchorX - plotLeft.current);
     }
     if (effect?.panPx) pan(effect.panPx);
+    if (next.mode === "idle" && current) {
+      log.current = null;
+      const event = chartGestureEvent(
+        current,
+        phase === "cancel" ? "cancel" : "end",
+        now,
+      );
+      if (event) reportChartGesture(event);
+    }
   };
   const onTouchStart = (e: GestureResponderEvent) => {
     setGesture(
+      "start",
       gestureTouchStart(
         gesture.current,
         touchList(e.nativeEvent.touches),
@@ -157,10 +202,11 @@ export function useChartViewport(full: TimeRange): ChartViewport {
       gesture.current,
       touchList(e.nativeEvent.touches),
     );
-    setGesture(state, effect);
+    setGesture("move", state, effect);
   };
-  const onTouchEnd = (e: GestureResponderEvent) => {
+  const endTouches = (phase: "end" | "cancel", e: GestureResponderEvent) => {
     setGesture(
+      phase,
       gestureTouchEnd(
         gesture.current,
         touchList(e.nativeEvent.touches),
@@ -168,6 +214,8 @@ export function useChartViewport(full: TimeRange): ChartViewport {
       ),
     );
   };
+  const onTouchEnd = (e: GestureResponderEvent) => endTouches("end", e);
+  const onTouchCancel = (e: GestureResponderEvent) => endTouches("cancel", e);
 
   // The responder only decides who else may have these touches: the chart
   // claims it on the same event that makes the gesture machine call a pan
@@ -205,6 +253,7 @@ export function useChartViewport(full: TimeRange): ChartViewport {
     return holdsScroll(state);
   };
   const onResponderGrant = (e: GestureResponderEvent) => {
+    if (log.current) log.current.responder = true;
     if (isMouse()) {
       mouse.current.lastX = pointer(e).x;
       lockScroll();
@@ -256,7 +305,6 @@ export function useChartViewport(full: TimeRange): ChartViewport {
     });
   };
 
-  const isZoomed = viewport.start > 0 || viewport.end < 1;
   return {
     viewport,
     range: visibleRange(full, viewport),
@@ -269,7 +317,7 @@ export function useChartViewport(full: TimeRange): ChartViewport {
       onTouchStart,
       onTouchMove,
       onTouchEnd,
-      onTouchCancel: onTouchEnd,
+      onTouchCancel,
       onStartShouldSetResponder,
       onMoveShouldSetResponder,
       onResponderGrant,

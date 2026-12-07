@@ -48,10 +48,11 @@ export interface GestureState {
   pinch?: Pinch;
 }
 
-interface Pinch {
+export interface Pinch {
   distance: number;
-  /** Midpoint x, in page coordinates. */
+  /** Midpoint, in page coordinates. */
   midX: number;
+  midY: number;
 }
 
 /** What a move asks the chart to do. Both are in page pixels. */
@@ -75,7 +76,11 @@ export function holdsScroll(state: GestureState): boolean {
 
 function measure(touches: readonly GestureTouch[]): Pinch {
   const [a, b] = touches;
-  return { distance: Math.hypot(a.x - b.x, a.y - b.y), midX: (a.x + b.x) / 2 };
+  return {
+    distance: Math.hypot(a.x - b.x, a.y - b.y),
+    midX: (a.x + b.x) / 2,
+    midY: (a.y + b.y) / 2,
+  };
 }
 
 /** The chart's own fingers among `touches`, in touch order. */
