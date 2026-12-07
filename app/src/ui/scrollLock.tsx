@@ -9,6 +9,13 @@ import { createContext, useContext } from "react";
 // has. (Why the chart reads raw touches instead of responder moves:
 // lib/chartGesture.ts.)
 //
+// The lock only keeps the sheet still; it doesn't keep the chart's touches
+// alive. It lands natively a frame or more after the touch (a re-render and a
+// mount), and on iOS the pageSheet's own pan — on a native view above React
+// Native's surface, so RCTSurfaceTouchHandler cancels the JS touches when it
+// begins — runs whether scrolling is on or not. The native TwoFingerGuard
+// around each plot handles that (see chartViewport.tsx).
+//
 // Acquiring returns that holder's own release (idempotent), and the sheet
 // stays locked while any holder remains — so one chart unmounting or
 // finishing can't unlock the sheet under another chart's gesture.

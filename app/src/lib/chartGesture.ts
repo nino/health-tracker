@@ -10,6 +10,11 @@
 // so a chart that only reacted to responder moves ignored every pinch whose
 // first finger had nudged the sheet before the second landed.
 //
+// Raw touches can still be cancelled outright (touchCancel): on iOS a native
+// pan above React Native's surface — the pageSheet's own — cancels them when
+// it begins. The plot's TwoFingerGuard (ui/chartViewport.tsx) keeps those
+// pans waiting while two fingers are down; a cancel here ends the gesture.
+//
 // One finger dragging sideways pans; a vertical drag is left to the sheet;
 // a second finger landing on the chart at any point starts a pinch, even
 // mid-scroll. Only fingers that went down on the chart count: `touches` holds

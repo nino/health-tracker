@@ -39,6 +39,7 @@ import {
   logChartGesture,
   startChartGestureLog,
 } from "../telemetry/chartGesture";
+import { TwoFingerGuard } from "../../modules/two-finger-guard";
 import { useScrollLock } from "./scrollLock";
 import { useTheme } from "./theme";
 import { useMountEffect } from "./useMountEffect";
@@ -54,7 +55,14 @@ import { useMountEffect } from "./useMountEffect";
 // ScrollView takes the JS responder as soon as it scrolls under a finger,
 // and from then on the chart would never be asked again (see that file).
 // While a pan or pinch runs, the chart switches the sheet's scrolling off
-// (see scrollLock.tsx). The chart still claims the responder for its
+// (see scrollLock.tsx). On iOS that alone isn't enough: a pan recognizer on a
+// native view *above* React Native's surface — the pageSheet's own
+// UIPanGestureRecognizer on UIDropShadowView — makes RCTSurfaceTouchHandler
+// cancel every JS touch (`_cancelTouches`) the moment it begins, which any
+// two-finger drag on the sheet triggers, even with scrolling off. So the
+// plot sits inside a native TwoFingerGuard (modules/two-finger-guard): while
+// two fingers are down on it, ancestor pans wait for it, and it never cancels
+// touches itself. ChartPlot below does the wrapping. The chart still claims the responder for its
 // gestures, so a Pressable underneath is cancelled and Android's ScrollView
 // can't intercept; the responder callbacks only drive the mouse pan on web.
 
@@ -89,6 +97,22 @@ export interface ChartViewport {
     | "onResponderTerminate"
     | "onResponderTerminationRequest"
   > & { ref: React.RefObject<View | null> };
+}
+
+/** The plot's container: spreads `plotProps` and, on iOS, keeps the sheet's
+ * pans off two-finger gestures (see the comment at the top). */
+export function ChartPlot(props: {
+  plotProps: ChartViewport["plotProps"];
+  style?: ViewProps["style"];
+  children?: React.ReactNode;
+}) {
+  return (
+    <TwoFingerGuard>
+      <View style={props.style} {...props.plotProps}>
+        {props.children}
+      </View>
+    </TwoFingerGuard>
+  );
 }
 
 interface MouseMemory {
