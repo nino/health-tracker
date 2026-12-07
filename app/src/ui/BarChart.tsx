@@ -4,6 +4,7 @@ import Svg, { ClipPath, Defs, G, Line, Rect } from "react-native-svg";
 
 import { scaleTime, type ChartInputPoint } from "../lib/chartGeometry";
 import {
+  ChartPlot,
   ResetZoomButton,
   useChartViewport,
   useXTicks,
@@ -52,7 +53,7 @@ export function BarChart(props: { points: ChartInputPoint[]; color: string }) {
 
   return (
     <View>
-      <View style={styles.plot} {...plotProps}>
+      <ChartPlot style={styles.plot} plotProps={plotProps}>
         {width > 0 && (
           <Svg width={width} height={HEIGHT}>
             <Defs>
@@ -106,7 +107,7 @@ export function BarChart(props: { points: ChartInputPoint[]; color: string }) {
           ))}
         </View>
         <ResetZoomButton visible={isZoomed} onPress={reset} />
-      </View>
+      </ChartPlot>
       <XAxis ticks={ticks} width={width} />
     </View>
   );

@@ -19,6 +19,7 @@ import {
 } from "../lib/chartGeometry";
 import { visibleSlice } from "../lib/chartViewport";
 import {
+  ChartPlot,
   ResetZoomButton,
   useChartViewport,
   useXTicks,
@@ -85,7 +86,7 @@ export function LineChart(props: {
 
   return (
     <View>
-      <View style={{ height }} {...plotProps}>
+      <ChartPlot style={{ height }} plotProps={plotProps}>
         {width > 0 && (
           <Svg width={width} height={height}>
             <Defs>
@@ -166,7 +167,7 @@ export function LineChart(props: {
           )}
         </View>
         <ResetZoomButton visible={isZoomed} onPress={reset} />
-      </View>
+      </ChartPlot>
       <XAxis ticks={ticks} width={width} />
     </View>
   );
