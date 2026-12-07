@@ -73,10 +73,7 @@ export function errorReportingOptions() {
 }
 
 export function themeOptions() {
-  return queryOptions({
-    queryKey: settingsKeys.theme,
-    queryFn: readThemeId,
-  });
+  return queryOptions({ queryKey: settingsKeys.theme, queryFn: readThemeId });
 }
 
 export function locationTrackingOptions() {
