@@ -7,11 +7,13 @@ import {
   getEnabledSymptomIds,
   getErrorReportingId,
   getSetting,
+  getThemeId,
   optInToErrorReporting,
   optOutOfErrorReporting,
   savePendingCrashReport,
   setEnabledSymptomIds,
   setSetting,
+  setThemeId,
   peekPendingCrashReport,
 } from "./settings";
 import { memoryDriver } from "./testDriver";
@@ -78,5 +80,14 @@ describe("settings", () => {
     savePendingCrashReport(db, "{}");
     optOutOfErrorReporting(db);
     expect(peekPendingCrashReport(db)).toBeNull();
+  });
+
+  test("theme defaults to standard and round-trips", () => {
+    const db = freshDb();
+    expect(getThemeId(db)).toBe("standard");
+    setThemeId(db, "console");
+    expect(getThemeId(db)).toBe("console");
+    setSetting(db, "theme", "something-removed");
+    expect(getThemeId(db)).toBe("standard");
   });
 });

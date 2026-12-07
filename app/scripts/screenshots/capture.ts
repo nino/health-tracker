@@ -6,6 +6,10 @@
 // never silently show a newer version.
 //
 //   cd app && bunx expo export --platform web && bun scripts/screenshots/capture.ts
+//
+// THEME=depth (or console, …) switches to that look through Settings after
+// seeding and captures a shorter tour of it instead, labels suffixed with
+// the theme.
 import { chromium } from "playwright-core";
 
 import { generateDemoExport } from "./demoData";
@@ -17,7 +21,9 @@ const sha = (
   await Bun.$`git rev-parse --short HEAD`.cwd(appRoot).text()
 ).trim();
 const date = new Date().toISOString().slice(0, 10);
-const name = (label: string) => `${outDir}/${date}-${sha}-${label}.png`;
+const theme = process.env.THEME;
+const name = (label: string) =>
+  `${outDir}/${date}-${sha}-${label}${theme ? `-${theme}` : ""}.png`;
 
 // The web build needs cross-origin isolation: expo-sqlite's sync API runs on
 // SharedArrayBuffer.
@@ -95,7 +101,7 @@ await page.goto(`http://127.0.0.1:${server.port}/`);
 await page.getByText("Log Symptom").waitFor({ timeout: 20_000 });
 
 // Seed through the real import flow so screenshots show real store reads.
-await page.getByText("⚙️").click();
+await page.getByRole("button", { name: "Settings" }).click();
 const chooserPromise = page.waitForEvent("filechooser");
 await page.getByText("Import JSON data").click();
 await (
@@ -109,6 +115,13 @@ await page.getByText(/Imported \d+ entries/).waitFor({ timeout: 20_000 });
 await page.getByText("Done").click();
 
 await page.getByText("Mood").first().waitFor();
+if (theme) {
+  await themeTour(theme);
+  await browser.close();
+  server.stop();
+  console.log(`wrote ${date}-${sha}-*-${theme}.png to ${outDir}`);
+  process.exit(0);
+}
 await page.waitForTimeout(500);
 await page.screenshot({ path: name("main") });
 
@@ -142,7 +155,7 @@ await page.screenshot({ path: name("log-note") });
 await page.getByText("Cancel").click();
 await page.getByText("Log Symptom").waitFor();
 
-await page.getByText("⚙️").click();
+await page.getByRole("button", { name: "Settings" }).click();
 await page.getByText("Export data as JSON").waitFor();
 await page.waitForTimeout(400);
 await page.screenshot({ path: name("settings") });
@@ -164,7 +177,7 @@ await page.getByText("Cancel").click();
 await page.getByText("Done").click();
 await page.getByText("Log Symptom").waitFor();
 
-await page.getByText("📈").click();
+await page.getByRole("button", { name: "History" }).click();
 await page.getByText("History").waitFor();
 await page.waitForTimeout(700); // charts + svg layout settle
 await page.screenshot({ path: name("history-raw") });
@@ -227,3 +240,65 @@ await page.screenshot({ path: name("save-next-arrived") });
 await browser.close();
 server.stop();
 console.log(`wrote ${date}-${sha}-*.png to ${outDir}`);
+
+/** The main screens in another look, and its own motion where it has one:
+ * a sheet opening, and Save & Next. */
+async function themeTour(id: string) {
+  const option = { depth: "Depth", console: "Console" }[id];
+  if (!option) throw new Error(`unknown THEME ${id}`);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("radio", { name: new RegExp(option) }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: name("settings") });
+  await page.getByText("Done").click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: name("main") });
+
+  // Opening a sheet, frame by frame (Console draws itself in).
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await page.getByText("Stress", { exact: true }).first().click();
+  let prev = 0;
+  for (const ms of [70, 140, 210, 280, 350, 420]) {
+    await page.clock.runFor(ms - prev);
+    prev = ms;
+    await page.screenshot({ path: name(`open-${ms}ms`) });
+  }
+  await page.clock.runFor(600);
+  await page.clock.resume();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: name("log-stress") });
+  await page.getByText("Cancel").click();
+  await page.waitForTimeout(300);
+
+  await page.getByText("Nausea").first().click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: name("log-symptom") });
+  await page.getByText("Cancel").click();
+  await page.waitForTimeout(300);
+
+  await page.getByRole("button", { name: "About" }).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: name("about") });
+  await page.getByText("Done").click();
+  await page.waitForTimeout(300);
+
+  await page.getByRole("button", { name: "History" }).click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: name("history") });
+  await page.getByText("Done").click();
+  await page.waitForTimeout(300);
+
+  await page.getByText("Stress", { exact: true }).first().click();
+  await page.waitForTimeout(800);
+  await page.getByText("4", { exact: true }).click();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await page.getByText("Save & Next").click();
+  prev = 0;
+  for (const ms of [70, 140, 210, 280, 420, 560]) {
+    await page.clock.runFor(ms - prev);
+    prev = ms;
+    await page.screenshot({ path: name(`save-next-${ms}ms`) });
+  }
+  await page.clock.runFor(800);
+  await page.screenshot({ path: name("save-next-arrived") });
+}

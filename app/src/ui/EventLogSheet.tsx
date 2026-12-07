@@ -7,6 +7,7 @@ import { customEntryKind, type CustomItem } from "../store/customItems";
 import { PlainButton, PrimaryButton } from "./Buttons";
 import { DateField } from "./DateField";
 import { SheetModal } from "./SheetModal";
+import { wellStyle } from "./Surface";
 import { useTheme } from "./theme";
 
 /** Log sheet for event custom items: no value to pick — saving records "it
@@ -43,14 +44,7 @@ export function EventLogSheet(props: {
       closeLabel={null}
     >
       <TextInput
-        style={[
-          styles.input,
-          {
-            color: theme.text,
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-          },
-        ]}
+        style={[styles.input, wellStyle(theme)]}
         value={comment}
         onChangeText={setComment}
         placeholder="Comment (optional)"
@@ -65,12 +59,5 @@ export function EventLogSheet(props: {
 }
 
 const styles = StyleSheet.create({
-  input: {
-    minHeight: 64,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    fontSize: 16,
-    textAlignVertical: "top",
-  },
+  input: { minHeight: 64, padding: 12, fontSize: 16, textAlignVertical: "top" },
 });

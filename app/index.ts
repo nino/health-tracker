@@ -8,14 +8,21 @@ import "./src/app/errorHandlers";
 import { registerRootComponent } from "expo";
 
 import { App } from "./App";
-import { primeMainScreenQueries } from "./src/app/queries";
+import { primeMainScreenQueries, themeOptions } from "./src/app/queries";
 import { queryClient } from "./src/app/queryClient";
 import { markStartup } from "./src/app/startupMarks";
+import { applyThemeColorScheme } from "./src/ui/theme";
 
 // The main screen's data is in the cache before React renders, so the first
 // frame is the finished grid.
 primeMainScreenQueries(queryClient);
 markStartup("storePrimed");
+// A theme with a fixed scheme (Depth, Console) sets the OS-drawn parts to
+// it before the first frame, so its first sheet doesn't open in the wrong
+// one.
+applyThemeColorScheme(
+  queryClient.getQueryData(themeOptions().queryKey) ?? "standard",
+);
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);
 // It also ensures that whether you load the app in Expo Go or in a native build,

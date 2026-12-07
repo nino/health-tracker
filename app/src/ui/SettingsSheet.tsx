@@ -4,7 +4,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { appDb, entryStore } from "../app/appDb";
 import { setLocationTracking } from "../app/location";
@@ -16,6 +16,7 @@ import {
   errorReportingOptions,
   locationTrackingOptions,
   settingsKeys,
+  themeOptions,
 } from "../app/queries";
 import { reportError, telemetry } from "../app/telemetry";
 import { SYMPTOMS } from "../catalog";
@@ -24,12 +25,17 @@ import {
   optInToErrorReporting,
   optOutOfErrorReporting,
   setEnabledSymptomIds,
+  setThemeId,
 } from "../store/settings";
 import { importEntriesFromJSON } from "../store/swiftImport";
 import { toLocalDateString } from "../lib/dates";
+import { type ThemeId } from "../lib/themeId";
 import { CustomItemSheet } from "./CustomItemSheet";
 import { SheetModal } from "./SheetModal";
-import { useTheme } from "./theme";
+import { applyThemeColorScheme, useTheme } from "./theme";
+import { THEME_OPTIONS } from "./themes";
+import { rowDivider, Surface } from "./Surface";
+import { Text } from "./Text";
 
 export function SettingsSheet(props: { onClose: () => void }) {
   const theme = useTheme();
@@ -54,6 +60,14 @@ export function SettingsSheet(props: { onClose: () => void }) {
     void queryClient.invalidateQueries({
       queryKey: settingsKeys.enabledSymptomIds,
     });
+  };
+
+  // Synchronous store write, then the cache: the whole app switches look in
+  // the same frame, behind this sheet.
+  const chooseTheme = (id: ThemeId) => {
+    setThemeId(appDb, id);
+    applyThemeColorScheme(id);
+    queryClient.setQueryData(themeOptions().queryKey, id);
   };
 
   const toggleErrorReporting = (on: boolean) => {
@@ -132,12 +146,42 @@ export function SettingsSheet(props: { onClose: () => void }) {
 
   return (
     <SheetModal visible title="Settings" onClose={props.onClose}>
-      <View
-        style={[
-          styles.list,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      <Text style={[styles.hint, { color: theme.secondaryText }]}>
+        Appearance
+      </Text>
+      <Surface>
+        {THEME_OPTIONS.map((option, index) => (
+          <Pressable
+            key={option.id}
+            style={[styles.row, index > 0 && rowDivider(theme)]}
+            onPress={() => chooseTheme(option.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: option.id === theme.id }}
+          >
+            <View style={styles.swatch}>
+              {option.swatch.map((color, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.swatchColor,
+                    { backgroundColor: color, borderColor: theme.border },
+                  ]}
+                />
+              ))}
+            </View>
+            <View style={styles.name}>
+              <Text style={{ color: theme.text }}>{option.name}</Text>
+              <Text style={[styles.hint, { color: theme.secondaryText }]}>
+                {option.description}
+              </Text>
+            </View>
+            {option.id === theme.id && (
+              <Text style={{ color: theme.tint, fontWeight: "600" }}>✓</Text>
+            )}
+          </Pressable>
+        ))}
+      </Surface>
+      <Surface>
         <Pressable style={styles.row} onPress={() => void exportJSON()}>
           <Text style={{ color: theme.tint }}>Export data as JSON</Text>
         </Pressable>
@@ -153,7 +197,7 @@ export function SettingsSheet(props: { onClose: () => void }) {
         >
           <Text style={{ color: theme.tint }}>Import JSON data</Text>
         </Pressable>
-      </View>
+      </Surface>
       {importResult && (
         <Text style={[styles.hint, { color: theme.secondaryText }]}>
           {importResult}
@@ -163,12 +207,7 @@ export function SettingsSheet(props: { onClose: () => void }) {
         Custom items always appear on the main screen; archive one to remove it
         (its history stays).
       </Text>
-      <View
-        style={[
-          styles.list,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      <Surface>
         {(customItems.data ?? []).map((item, index) => (
           <Pressable
             key={item.id}
@@ -202,16 +241,11 @@ export function SettingsSheet(props: { onClose: () => void }) {
         >
           <Text style={{ color: theme.tint }}>Add custom item…</Text>
         </Pressable>
-      </View>
+      </Surface>
       <Text style={[styles.hint, { color: theme.secondaryText }]}>
         Enabled symptoms appear on the main screen.
       </Text>
-      <View
-        style={[
-          styles.list,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      <Surface>
         {SYMPTOMS.map((symptom, index) => (
           <View
             key={symptom.id}
@@ -228,28 +262,25 @@ export function SettingsSheet(props: { onClose: () => void }) {
               {symptom.name}
             </Text>
             <Switch
+              trackColor={theme.switchOn ? { true: theme.switchOn } : undefined}
               value={enabledSet.has(symptom.id)}
               onValueChange={(on) => toggle(symptom.id, on)}
             />
           </View>
         ))}
-      </View>
-      <View
-        style={[
-          styles.list,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      </Surface>
+      <Surface>
         <View style={styles.row}>
           <Text style={[styles.name, { color: theme.text }]}>
             Send error reports
           </Text>
           <Switch
+            trackColor={theme.switchOn ? { true: theme.switchOn } : undefined}
             value={errorReporting.data ?? false}
             onValueChange={toggleErrorReporting}
           />
         </View>
-      </View>
+      </Surface>
       <Text style={[styles.hint, { color: theme.secondaryText }]}>
         Sends anonymous error reports (scrubbed error messages, app version,
         device OS), a count of app launches and how long each launch took, so
@@ -258,22 +289,20 @@ export function SettingsSheet(props: { onClose: () => void }) {
       </Text>
       {locationTracking.data && (
         <>
-          <View
-            style={[
-              styles.list,
-              { backgroundColor: theme.card, borderColor: theme.border },
-            ]}
-          >
+          <Surface>
             <View style={styles.row}>
               <Text style={[styles.name, { color: theme.text }]}>
                 Record location
               </Text>
               <Switch
+                trackColor={
+                  theme.switchOn ? { true: theme.switchOn } : undefined
+                }
                 value={locationTracking.data.enabled}
                 onValueChange={(on) => void toggleLocationTracking(on)}
               />
             </View>
-          </View>
+          </Surface>
           <Text style={[styles.hint, { color: theme.secondaryText }]}>
             Records the places you stay at and larger moves between them, in the
             background, so they can be set against your entries later. Kept on
@@ -298,11 +327,6 @@ export function SettingsSheet(props: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   hint: { fontSize: 13 },
-  list: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -311,5 +335,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   icon: { fontSize: 18, width: 24, textAlign: "center" },
+  swatch: { flexDirection: "row" },
+  swatchColor: { width: 14, height: 28, borderWidth: StyleSheet.hairlineWidth },
   name: { flex: 1 },
 });

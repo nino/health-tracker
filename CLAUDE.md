@@ -62,6 +62,15 @@ Web is **not a shipping target**; it exists so screenshots can be captured headl
 - `metro.config.js` registers `.wasm` as an asset and serves COOP/COEP headers (the sync API needs SharedArrayBuffer, which needs cross-origin isolation; `capture.ts` sets the same headers).
 - `patches/expo-sqlite@57.0.4.patch` (expo-sqlite is pinned exactly so the patch keeps applying) fixes an upstream web bug: the sync channel wrote the result length via `Uint8Array.set(new Uint32Array([length]))`, which coerces to a single byte, truncating every result over 255 bytes to `length % 256` (reads worked only for tiny results). Worth upstreaming; re-check when bumping expo-sqlite.
 
+## Themes
+
+Settings → Appearance switches between looks (`src/ui/themes.ts`; the key is `theme` in the settings table, parsed by `src/lib/themeId.ts`, unknown values fall back to `standard`). `ThemeProvider` (`src/ui/theme.tsx`) sits behind the existing `useTheme()`; the theme query is primed before the first render like the main screen's, and choosing one writes the store and sets the query data in the handler, so the switch is instant and effect-free.
+
+- **Build through the skinned pieces**: `Text` from `src/ui/Text.tsx` (never react-native's: it applies the theme's font, case and size scale), `Surface`/`wellStyle`/`rowDivider` (`src/ui/Surface.tsx`) for cards, lists and inputs, and theme tokens for every colour (recency, chart series, on-tint text, success stamp, switch track). A hard-coded colour shows up wrong in some look. Chart files (`LineChart`, `BarChart`, `chartViewport`) still use react-native's `Text`.
+- Standard follows the system's light/dark; every other look has a fixed scheme, forced on the OS-drawn parts with `Appearance.setColorScheme` (`applyThemeColorScheme`, at launch in `index.ts` and on change).
+- **Console** (an LCARS-style look, named Console in the UI for trademark reasons) changes structure, not just values: `ConsoleFrame` (elbow header, sidebar of blocks, footer) replaces the main screen's header and grid (`ConsoleRow` instead of tiles) and the sheets' chrome. Its sheets are full-screen modals with `animationType="none"`: the frame draws itself in with its own motion, linear and stepped at 15 fps (Nino: "no easing, just linear interpolation … like old 80s computer animations"); closing is a hard cut; Save & Next blinks the saved card out. Keep new motion in that style. Font: Antonio (OFL, `assets/fonts/`), embedded by the expo-font config plugin and loaded with `loadAsync` on web.
+- Screenshots: `THEME=depth bun scripts/screenshots/capture.ts` (or `console`) captures a tour of that look, including animation frames.
+
 ## Architecture
 
 The design goal is zero duplication when adding symptom types — one symptom is one line of code.

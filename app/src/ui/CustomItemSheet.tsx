@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useState } from "react";
-import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { appDb } from "../app/appDb";
 import { customItemKeys } from "../app/queries";
@@ -16,6 +16,8 @@ import { PlainButton, PrimaryButton } from "./Buttons";
 import { SegmentedControl } from "./SegmentedControl";
 import { SheetModal } from "./SheetModal";
 import { useTheme } from "./theme";
+import { Surface } from "./Surface";
+import { Text } from "./Text";
 
 const KIND_SEGMENTS: readonly { id: CustomItemKind; label: string }[] = [
   { id: "severity", label: "Severity" },
@@ -86,12 +88,7 @@ export function CustomItemSheet(props: {
       onClose={props.onClose}
       closeLabel={null}
     >
-      <View
-        style={[
-          styles.fields,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      <Surface>
         <View style={styles.fieldRow}>
           <Text style={{ color: theme.secondaryText }}>Name</Text>
           <TextInput
@@ -121,7 +118,7 @@ export function CustomItemSheet(props: {
             placeholderTextColor={theme.secondaryText}
           />
         </View>
-      </View>
+      </Surface>
 
       {props.item === null ? (
         <>
@@ -142,19 +139,18 @@ export function CustomItemSheet(props: {
       )}
 
       {(props.item?.kind ?? kind) === "rating" && (
-        <View
-          style={[
-            styles.fields,
-            { backgroundColor: theme.card, borderColor: theme.border },
-          ]}
-        >
+        <Surface>
           <View style={styles.fieldRow}>
             <Text style={[styles.switchLabel, { color: theme.text }]}>
               High is good
             </Text>
-            <Switch value={highIsGood} onValueChange={setHighIsGood} />
+            <Switch
+              value={highIsGood}
+              onValueChange={setHighIsGood}
+              trackColor={theme.switchOn ? { true: theme.switchOn } : undefined}
+            />
           </View>
-        </View>
+        </Surface>
       )}
 
       <PrimaryButton
@@ -169,11 +165,6 @@ export function CustomItemSheet(props: {
 }
 
 const styles = StyleSheet.create({
-  fields: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
   fieldRow: {
     flexDirection: "row",
     alignItems: "center",

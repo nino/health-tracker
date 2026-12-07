@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { relativeAge, staleness } from "./staleness";
+import { consoleAge, relativeAge, staleness } from "./staleness";
 
 const NOW = new Date("2026-07-16T12:00:00Z");
 
@@ -34,5 +34,19 @@ describe("relativeAge", () => {
 
   test("clock skew never yields negative ages", () => {
     expect(relativeAge(hoursAgo(-1), NOW)).toBe("0m");
+  });
+});
+
+describe("consoleAge", () => {
+  test("pads to two digits with an upper-case unit", () => {
+    expect(consoleAge(hoursAgo(0.1), NOW)).toBe("06M");
+    expect(consoleAge(hoursAgo(2), NOW)).toBe("02H");
+    expect(consoleAge(hoursAgo(13), NOW)).toBe("13H");
+    expect(consoleAge(hoursAgo(24 * 9), NOW)).toBe("09D");
+  });
+
+  test("never is dashes, and long ages cap at 99 days", () => {
+    expect(consoleAge(null, NOW)).toBe("----");
+    expect(consoleAge(hoursAgo(24 * 400), NOW)).toBe("99D");
   });
 });

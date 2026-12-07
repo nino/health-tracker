@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { saveEntry } from "../app/health";
 import { type Symptom } from "../catalog";
@@ -9,6 +9,8 @@ import { DateField } from "./DateField";
 import { SaveButtonRow } from "./SaveButtonRow";
 import { SheetModal } from "./SheetModal";
 import { useTheme } from "./theme";
+import { Surface } from "./Surface";
+import { Text } from "./Text";
 
 export function SymptomLogSheet(props: {
   symptom: Symptom;
@@ -46,12 +48,7 @@ export function SymptomLogSheet(props: {
       <Text style={[styles.section, { color: theme.secondaryText }]}>
         {props.symptom.valueKind.sectionTitle.toUpperCase()}
       </Text>
-      <View
-        style={[
-          styles.options,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      <Surface>
         {props.symptom.valueKind.options.map((option, index) => (
           <Pressable
             key={option.value}
@@ -70,7 +67,7 @@ export function SymptomLogSheet(props: {
             )}
           </Pressable>
         ))}
-      </View>
+      </Surface>
       <DateField label="Date" value={date} onChange={setDate} />
       <SaveButtonRow>
         <PrimaryButton label="Save" onPress={save} disabled={value == null} />
@@ -87,11 +84,6 @@ export function SymptomLogSheet(props: {
 
 const styles = StyleSheet.create({
   section: { fontSize: 13, marginBottom: -8 },
-  options: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
   option: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -11,6 +11,7 @@ import { drainLocations } from "./src/app/location";
 import { queryClient } from "./src/app/queryClient";
 import { telemetry } from "./src/app/telemetry";
 import { MainScreen } from "./src/ui/MainScreen";
+import { ThemeProvider, useTheme } from "./src/ui/theme";
 import { useMountEffect } from "./src/ui/useMountEffect";
 
 export function App() {
@@ -34,9 +35,16 @@ export function App() {
     // round trip) before the main screen can mount.
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <QueryClientProvider client={queryClient}>
-        <MainScreen />
-        <StatusBar style="auto" />
+        <ThemeProvider>
+          <MainScreen />
+          <ThemedStatusBar />
+        </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );
+}
+
+function ThemedStatusBar() {
+  const theme = useTheme();
+  return <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />;
 }

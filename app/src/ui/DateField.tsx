@@ -1,9 +1,10 @@
 import DateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { useTheme } from "./theme";
+import { Text } from "./Text";
 
 // Backdatable date+time editing. iOS renders the system compact picker
 // inline; Android's picker is dialog-based and can't do datetime in one, so

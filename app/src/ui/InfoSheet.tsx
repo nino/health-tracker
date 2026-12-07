@@ -1,8 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { type Staleness } from "../lib/staleness";
 import { SheetModal } from "./SheetModal";
 import { stalenessColor, useTheme } from "./theme";
+import { Surface } from "./Surface";
+import { Text } from "./Text";
+import { dotStyle } from "./Tile";
 
 // Labels mirror the thresholds in src/lib/staleness.ts.
 const LEGEND: { bucket: Staleness; label: string }[] = [
@@ -25,24 +28,19 @@ export function InfoSheet(props: { onClose: () => void }) {
       <Text style={[styles.paragraph, { color: theme.text }]}>
         Each tile shows how long ago it was last logged:
       </Text>
-      <View
-        style={[
-          styles.legend,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
+      <Surface style={styles.legend}>
         {LEGEND.map((item) => (
           <View key={item.bucket} style={styles.legendRow}>
             <View
               style={[
                 styles.dot,
-                { backgroundColor: stalenessColor(item.bucket, theme) },
+                dotStyle(stalenessColor(item.bucket, theme), theme),
               ]}
             />
             <Text style={{ color: theme.text }}>{item.label}</Text>
           </View>
         ))}
-      </View>
+      </Surface>
       <Text style={[styles.paragraph, { color: theme.secondaryText }]}>
         All data is stored on this device. On iPhone, entries will also sync to
         Apple Health in an upcoming version.
@@ -53,12 +51,7 @@ export function InfoSheet(props: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   paragraph: { lineHeight: 21 },
-  legend: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 12,
-  },
+  legend: { padding: 16, gap: 12 },
   legendRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

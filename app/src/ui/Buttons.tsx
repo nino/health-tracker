@@ -1,6 +1,18 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, type ViewStyle } from "react-native";
 
+import { CONSOLE_COLORS, type Theme } from "./themes";
+import { Text } from "./Text";
 import { useTheme } from "./theme";
+
+// Console buttons are flat pills, label pushed to the right end, that light
+// up while pressed instead of fading; the other themes fade.
+function pressedStyle(theme: Theme, pressed: boolean): ViewStyle | false {
+  if (!pressed) return false;
+  if (theme.id === "console") return { filter: "brightness(1.35)" };
+  return styles.pressed;
+}
+
+const consoleShape: ViewStyle = { alignItems: "flex-end", paddingRight: 24 };
 
 export function PrimaryButton(props: {
   label: string;
@@ -14,35 +26,55 @@ export function PrimaryButton(props: {
       disabled={props.disabled}
       style={({ pressed }) => [
         styles.primary,
-        { backgroundColor: theme.tint },
-        pressed && styles.pressed,
+        {
+          backgroundColor: theme.tint,
+          borderRadius: theme.radius.button,
+          boxShadow: theme.shadow.tint ?? undefined,
+        },
+        theme.id === "console" && consoleShape,
+        pressedStyle(theme, pressed),
         props.disabled && styles.disabled,
       ]}
     >
-      <Text style={styles.primaryLabel}>{props.label}</Text>
+      <Text style={[styles.primaryLabel, { color: theme.onTint }]}>
+        {props.label}
+      </Text>
     </Pressable>
   );
 }
 
-// iOS-style "tinted" button: tint at low opacity behind tinted text.
+// iOS-style "tinted" button: tint at low opacity behind tinted text. Depth
+// raises it as a white key; Console makes it a peach pill.
 export function TintedButton(props: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
 }) {
   const theme = useTheme();
+  const look: ViewStyle =
+    theme.id === "console"
+      ? { ...consoleShape, backgroundColor: CONSOLE_COLORS.peach }
+      : theme.shadow.raised
+        ? { backgroundColor: theme.card, boxShadow: theme.shadow.raised }
+        : { backgroundColor: `${theme.tint}26` };
   return (
     <Pressable
       onPress={props.onPress}
       disabled={props.disabled}
       style={({ pressed }) => [
         styles.primary,
-        { backgroundColor: `${theme.tint}26` },
-        pressed && styles.pressed,
+        { borderRadius: theme.radius.button },
+        look,
+        pressedStyle(theme, pressed),
         props.disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.primaryLabel, { color: theme.tint }]}>
+      <Text
+        style={[
+          styles.primaryLabel,
+          { color: theme.id === "console" ? theme.onTint : theme.tint },
+        ]}
+      >
         {props.label}
       </Text>
     </Pressable>
@@ -51,6 +83,22 @@ export function TintedButton(props: {
 
 export function PlainButton(props: { label: string; onPress: () => void }) {
   const theme = useTheme();
+  if (theme.id === "console") {
+    return (
+      <Pressable
+        onPress={props.onPress}
+        style={({ pressed }) => [
+          styles.consolePlain,
+          consoleShape,
+          pressedStyle(theme, pressed),
+        ]}
+      >
+        <Text style={[styles.primaryLabel, { color: theme.onTint }]}>
+          {props.label}
+        </Text>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       onPress={props.onPress}
@@ -64,15 +112,16 @@ export function PlainButton(props: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  primary: {
-    height: 50,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryLabel: { color: "#ffffff", fontSize: 17, fontWeight: "600" },
+  primary: { height: 50, alignItems: "center", justifyContent: "center" },
+  primaryLabel: { fontSize: 17, fontWeight: "600" },
   plain: { alignItems: "center", paddingVertical: 8 },
   plainLabel: { fontSize: 17 },
+  consolePlain: {
+    height: 44,
+    borderRadius: 22,
+    justifyContent: "center",
+    backgroundColor: CONSOLE_COLORS.rust,
+  },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
 });

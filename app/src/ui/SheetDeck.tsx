@@ -1,19 +1,21 @@
 import { useEffectEvent, useState, type ReactNode } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Modal,
   Platform,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
 
+import { ConsoleSweepDelay } from "./ConsoleFrame";
 import { HostedSheetContext } from "./SheetModal";
 import { useTheme } from "./theme";
+import { CONSOLE_COLORS } from "./themes";
 import { useMountEffect } from "./useMountEffect";
+import { useReduceMotion } from "./useReduceMotion";
+import { Text } from "./Text";
 
 const useNativeDriver = Platform.OS !== "web";
 
@@ -51,9 +53,12 @@ export function SheetDeck(props: {
     setTransition(newTransition(leavingKey));
   }
 
+  const consoleLook = theme.id === "console";
   const animated =
     transition &&
-    deckStyles(transition.out, transition.enter, reduceMotion, width);
+    (consoleLook
+      ? consoleDeckStyles(transition.out, reduceMotion)
+      : deckStyles(transition.out, transition.enter, reduceMotion, width));
 
   const layers = props.leaving
     ? [
@@ -65,12 +70,18 @@ export function SheetDeck(props: {
   return (
     <Modal
       visible
-      animationType="slide"
-      presentationStyle="pageSheet"
+      // Console cards draw themselves in (see ConsoleFrame).
+      animationType={consoleLook ? "none" : "slide"}
+      presentationStyle={consoleLook ? "fullScreen" : "pageSheet"}
       onRequestClose={props.onRequestClose}
     >
       <HostedSheetContext.Provider value>
-        <View style={[styles.deck, { backgroundColor: theme.border }]}>
+        <View
+          style={[
+            styles.deck,
+            { backgroundColor: consoleLook ? "#000000" : theme.border },
+          ]}
+        >
           {layers.map(({ card, leaving }) => (
             <Animated.View
               key={card.key}
@@ -82,10 +93,32 @@ export function SheetDeck(props: {
                 animated && (leaving ? animated.leaving : animated.entering),
               ]}
             >
-              {card.node}
-              {leaving && animated && !reduceMotion && (
-                <Animated.View style={[styles.stamp, animated.stamp]}>
-                  <Text style={styles.stampText}>✓ SAVED</Text>
+              {consoleLook ? (
+                // The next card waits for the saved one to blink out.
+                <ConsoleSweepDelay.Provider
+                  value={props.leaving && !leaving ? CONSOLE_LEAVE_MS : 0}
+                >
+                  {card.node}
+                </ConsoleSweepDelay.Provider>
+              ) : (
+                card.node
+              )}
+              {leaving && animated && consoleLook && (
+                <View style={styles.consoleStamp}>
+                  <Text style={styles.consoleStampText}>Entry logged</Text>
+                </View>
+              )}
+              {leaving && animated && !consoleLook && !reduceMotion && (
+                <Animated.View
+                  style={[
+                    styles.stamp,
+                    { borderColor: theme.success },
+                    animated.stamp,
+                  ]}
+                >
+                  <Text style={[styles.stampText, { color: theme.success }]}>
+                    ✓ SAVED
+                  </Text>
                 </Animated.View>
               )}
             </Animated.View>
@@ -100,6 +133,7 @@ export function SheetDeck(props: {
             out={transition.out}
             enter={transition.enter}
             reduceMotion={reduceMotion}
+            consoleLook={consoleLook}
             onDone={props.onLeft}
           />
         )}
@@ -188,6 +222,26 @@ function deckStyles(
   return { leaving: leavingStyle, stamp: stampStyle, entering: enteringStyle };
 }
 
+// Console: the saved card blinks twice and is gone (stepped, no fading),
+// stamped ENTRY LOGGED; the next card then draws itself in underneath. With
+// Reduce Motion it just cuts.
+const CONSOLE_LEAVE_MS = 280;
+
+function consoleDeckStyles(out: Animated.Value, reduceMotion: boolean) {
+  const leaving = {
+    opacity: reduceMotion
+      ? out.interpolate({
+          inputRange: [0, 0.5, 0.501, 1],
+          outputRange: [1, 1, 0, 0],
+        })
+      : out.interpolate({
+          inputRange: [0, 0.25, 0.251, 0.5, 0.501, 0.75, 0.751, 1],
+          outputRange: [1, 1, 0, 0, 1, 1, 0, 0],
+        }),
+  };
+  return { leaving, stamp: {}, entering: null };
+}
+
 function newTransition(key: string | undefined) {
   if (key === undefined) return null;
   return { key, out: new Animated.Value(0), enter: new Animated.Value(0) };
@@ -200,54 +254,50 @@ function DeckAnimation(props: {
   out: Animated.Value;
   enter: Animated.Value;
   reduceMotion: boolean;
+  consoleLook: boolean;
   onDone: () => void;
 }) {
   // The parent re-renders mid-flight (the save invalidates queries); this
   // always calls the latest callback without restarting anything.
   const onDone = useEffectEvent(props.onDone);
   useMountEffect(() => {
-    const { out, enter, reduceMotion } = props;
-    const animation = Animated.parallel([
-      Animated.timing(out, {
-        toValue: 1,
-        // Linear in time; the interpolations above shape it (native-driven
-        // interpolations can't take an easing function).
-        duration: reduceMotion ? 150 : 120,
-        easing: Easing.linear,
-        useNativeDriver,
-      }),
-      reduceMotion
-        ? Animated.timing(enter, { toValue: 1, duration: 150, useNativeDriver })
-        : Animated.spring(enter, {
+    const { out, enter, reduceMotion, consoleLook } = props;
+    const animation = consoleLook
+      ? Animated.timing(out, {
+          toValue: 1,
+          duration: CONSOLE_LEAVE_MS,
+          easing: Easing.linear,
+          useNativeDriver,
+        })
+      : Animated.parallel([
+          Animated.timing(out, {
             toValue: 1,
-            stiffness: 1920,
-            damping: 54,
-            mass: 1,
+            // Linear in time; the interpolations above shape it (native-driven
+            // interpolations can't take an easing function).
+            duration: reduceMotion ? 150 : 120,
+            easing: Easing.linear,
             useNativeDriver,
           }),
-    ]);
+          reduceMotion
+            ? Animated.timing(enter, {
+                toValue: 1,
+                duration: 150,
+                useNativeDriver,
+              })
+            : Animated.spring(enter, {
+                toValue: 1,
+                stiffness: 1920,
+                damping: 54,
+                mass: 1,
+                useNativeDriver,
+              }),
+        ]);
     animation.start(({ finished }) => {
       if (finished) onDone();
     });
     return () => animation.stop();
   });
   return null;
-}
-
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useMountEffect(() => {
-    // Wrapped, since the hooks lint reads a bare setter in an effect with no
-    // dependency list as a possible update loop.
-    const update = (value: boolean) => setReduce(value);
-    AccessibilityInfo.isReduceMotionEnabled().then(update, () => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      update,
-    );
-    return () => sub.remove();
-  });
-  return reduce;
 }
 
 const styles = StyleSheet.create({
@@ -260,12 +310,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderWidth: 4,
     borderRadius: 12,
-    borderColor: "#34c759",
   },
-  stampText: {
-    color: "#34c759",
-    fontSize: 32,
-    fontWeight: "900",
-    letterSpacing: 2,
+  consoleStamp: {
+    position: "absolute",
+    top: "40%",
+    alignSelf: "center",
+    paddingHorizontal: 24,
+    height: 44,
+    justifyContent: "center",
+    borderRadius: 22,
+    backgroundColor: CONSOLE_COLORS.green,
   },
+  consoleStampText: { color: "#000000", fontSize: 26, fontWeight: "700" },
+  stampText: { fontSize: 32, fontWeight: "900", letterSpacing: 2 },
 });

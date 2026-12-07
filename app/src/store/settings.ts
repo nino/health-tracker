@@ -1,4 +1,5 @@
 import { DEFAULT_ENABLED_SYMPTOM_IDS } from "../catalog";
+import { parseThemeId, type ThemeId } from "../lib/themeId";
 import { type SqlDriver } from "./driver";
 
 // Key-value settings on the same database (the AppStorage equivalent).
@@ -76,4 +77,15 @@ export function discardPendingCrashReport(db: SqlDriver, body: string): void {
     PENDING_CRASH_REPORT_KEY,
     body,
   ]);
+}
+
+// The look picked in Settings → Appearance (see src/ui/themes.ts).
+const THEME_KEY = "theme";
+
+export function getThemeId(db: SqlDriver): ThemeId {
+  return parseThemeId(getSetting(db, THEME_KEY));
+}
+
+export function setThemeId(db: SqlDriver, id: ThemeId): void {
+  setSetting(db, THEME_KEY, id);
 }

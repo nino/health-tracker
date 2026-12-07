@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import {
   customItemsOptions,
@@ -23,6 +23,8 @@ import { LineChart } from "./LineChart";
 import { SegmentedControl } from "./SegmentedControl";
 import { SheetModal } from "./SheetModal";
 import { useTheme } from "./theme";
+import { Surface } from "./Surface";
+import { Text } from "./Text";
 
 // One single-series chart per metric and enabled symptom, all from the local
 // store (phase-4 backfill means HealthKit history is already local). Mood's
@@ -60,12 +62,7 @@ function ChartCard(props: {
   const points = aggregatePoints(mapped, props.mode);
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
-    >
+    <Surface style={styles.card}>
       <Text style={[styles.cardTitle, { color: theme.text }]}>
         {props.title}
       </Text>
@@ -84,7 +81,7 @@ function ChartCard(props: {
           markerLabel={props.markerLabel}
         />
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -147,12 +144,7 @@ function NumericChartCard(props: {
   const domain = numericDomain(points.map((p) => p.value));
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
-    >
+    <Surface style={styles.card}>
       <Text style={[styles.cardTitle, { color: theme.text }]}>
         {props.item.icon} {props.item.name}
       </Text>
@@ -168,7 +160,7 @@ function NumericChartCard(props: {
           color={props.color}
         />
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -191,12 +183,7 @@ function EventChartCard(props: { item: CustomItem; color: string }) {
   const latest = commented.slice(-MAX_COMMENTS).reverse();
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
-    >
+    <Surface style={styles.card}>
       <Text style={[styles.cardTitle, { color: theme.text }]}>
         {props.item.icon} {props.item.name} · per week
       </Text>
@@ -220,7 +207,7 @@ function EventChartCard(props: { item: CustomItem; color: string }) {
           Showing the latest {MAX_COMMENTS} of {commented.length} comments.
         </Text>
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -245,16 +232,20 @@ export function HistorySheet(props: { onClose: () => void }) {
         value={mode}
         onChange={setMode}
       />
-      {/* Mood is high-is-good (green); stress/anxiety are high-is-bad.
+      {/* Mood is high-is-good; stress/anxiety are high-is-bad.
           Custom ratings follow their own high-is-good switch. */}
       {METRICS.map((metric) =>
-        metricChart(metric, mode, metric.id === "mood" ? "#34c759" : "#ff9500"),
+        metricChart(
+          metric,
+          mode,
+          metric.id === "mood" ? theme.series.good : theme.series.bad,
+        ),
       )}
       {customRating.map((item) =>
         metricChart(
           customItemToMetric(item),
           mode,
-          item.highIsGood ? "#34c759" : "#ff9500",
+          item.highIsGood ? theme.series.good : theme.series.bad,
         ),
       )}
       {custom
@@ -264,28 +255,27 @@ export function HistorySheet(props: { onClose: () => void }) {
             key={item.id}
             item={item}
             mode={mode}
-            color={theme.tint}
+            color={theme.series.neutral}
           />
         ))}
       {enabledSymptoms.map((symptom) =>
-        symptomChart(symptom, mode, theme.tint),
+        symptomChart(symptom, mode, theme.series.neutral),
       )}
       {custom
         .filter((item) => item.kind === "event")
         .map((item) => (
-          <EventChartCard key={item.id} item={item} color={theme.tint} />
+          <EventChartCard
+            key={item.id}
+            item={item}
+            color={theme.series.neutral}
+          />
         ))}
     </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    gap: 8,
-  },
+  card: { padding: 14, gap: 8 },
   cardTitle: { fontWeight: "600" },
   empty: { fontSize: 13 },
   comment: { gap: 1 },

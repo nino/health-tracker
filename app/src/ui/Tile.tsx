@@ -1,7 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { relativeAge, staleness } from "../lib/staleness";
-import { stalenessColor, useTheme } from "./theme";
+import { stalenessColor, useTheme, type Theme } from "./theme";
+import { Text } from "./Text";
 
 export function Tile(props: {
   title: string;
@@ -15,11 +22,7 @@ export function Tile(props: {
   return (
     <Pressable
       onPress={props.onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => tileStyle(theme, pressed)}
     >
       <Text style={styles.icon}>{props.icon}</Text>
       <View style={styles.textColumn}>
@@ -28,10 +31,7 @@ export function Tile(props: {
         </Text>
         <View style={styles.ageRow}>
           <View
-            style={[
-              styles.dot,
-              { backgroundColor: stalenessColor(bucket, theme) },
-            ]}
+            style={[styles.dot, dotStyle(stalenessColor(bucket, theme), theme)]}
           />
           <Text style={[styles.age, { color: theme.secondaryText }]}>
             {relativeAge(props.lastDate, props.now)}
@@ -52,11 +52,7 @@ export function PlainTile(props: {
   return (
     <Pressable
       onPress={props.onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => tileStyle(theme, pressed)}
     >
       <Text style={styles.icon}>{props.icon}</Text>
       <View style={styles.textColumn}>
@@ -66,12 +62,32 @@ export function PlainTile(props: {
   );
 }
 
+function tileStyle(theme: Theme, pressed: boolean): StyleProp<ViewStyle> {
+  const raised = theme.shadow.raised;
+  return [
+    styles.card,
+    { backgroundColor: theme.card, borderRadius: theme.radius.tile },
+    raised
+      ? // Depth: a raised key that sinks in when pressed.
+        { boxShadow: pressed ? (theme.shadow.pressed ?? raised) : raised }
+      : { borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth },
+    pressed && !raised && styles.pressed,
+  ];
+}
+
+export function dotStyle(color: string, theme: Theme): ViewStyle {
+  return theme.glowingDots
+    ? {
+        backgroundColor: color,
+        boxShadow: `0 0 0 2px ${color}33, 0 0 8px ${color}`,
+      }
+    : { backgroundColor: color };
+}
+
 const styles = StyleSheet.create({
   card: {
     width: "48.5%",
     minHeight: 64,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: "row",
