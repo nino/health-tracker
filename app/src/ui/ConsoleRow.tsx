@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { consoleAge, staleness } from "../lib/staleness";
+import { consoleAge, relativeAge, staleness } from "../lib/staleness";
 import { Text } from "./Text";
 import { stalenessColor, useTheme } from "./theme";
 
@@ -16,11 +16,12 @@ export function ConsoleRow(props: {
   const theme = useTheme();
   const color = stalenessColor(staleness(props.lastDate, props.now), theme);
   const age = consoleAge(props.lastDate, props.now);
+  const spokenAge = relativeAge(props.lastDate, props.now);
   return (
     <Pressable
       onPress={props.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${props.title}, ${age === "----" ? "never logged" : `last logged ${age}`}`}
+      accessibilityLabel={`${props.title}, ${props.lastDate === null ? "never logged" : `last logged ${spokenAge} ago`}`}
       style={styles.row}
     >
       {({ pressed }) => (

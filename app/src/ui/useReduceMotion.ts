@@ -3,14 +3,31 @@ import { AccessibilityInfo } from "react-native";
 
 import { useMountEffect } from "./useMountEffect";
 
-/** iOS/Android Reduce Motion, kept current. Starts false: the setting is
- * only readable asynchronously. */
+// The setting is only readable asynchronously, so the last value seen is
+// kept here: a component mounting later (a Console sheet) then knows it on
+// its first render instead of animating for a frame before it finds out.
+let lastKnown = false;
+
+/** Reads Reduce Motion once at launch, ahead of the first sheet. */
+export function primeReduceMotion(): void {
+  AccessibilityInfo.isReduceMotionEnabled().then(
+    (value) => {
+      lastKnown = value;
+    },
+    () => {},
+  );
+}
+
+/** iOS/Android Reduce Motion, kept current. */
 export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
+  const [reduce, setReduce] = useState(lastKnown);
   useMountEffect(() => {
     // Wrapped, since the hooks lint reads a bare setter in an effect with no
     // dependency list as a possible update loop.
-    const update = (value: boolean) => setReduce(value);
+    const update = (value: boolean) => {
+      lastKnown = value;
+      setReduce(value);
+    };
     AccessibilityInfo.isReduceMotionEnabled().then(update, () => {});
     const sub = AccessibilityInfo.addEventListener(
       "reduceMotionChanged",

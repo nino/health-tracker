@@ -12,11 +12,13 @@ import { queryClient } from "./src/app/queryClient";
 import { telemetry } from "./src/app/telemetry";
 import { MainScreen } from "./src/ui/MainScreen";
 import { ThemeProvider, useTheme } from "./src/ui/theme";
+import { primeReduceMotion } from "./src/ui/useReduceMotion";
 import { useMountEffect } from "./src/ui/useMountEffect";
 
 export function App() {
   useMountEffect(() => {
     telemetry.flushPending();
+    primeReduceMotion();
     telemetry.capture({ name: "app_opened" });
     void syncAtStartup(queryClient);
     void drainLocations();

@@ -82,6 +82,7 @@ export function SheetModal(props: {
       accent={consoleAccent(props.title)}
       sidebar={consoleSidebar(props.title, closeLabel, props.onClose)}
       animate
+      insetTop={fullScreen || Platform.OS === "android"}
     >
       {scroll}
     </ConsoleFrame>

@@ -59,6 +59,9 @@ export function ConsoleFrame(props: {
   /** Draws itself in on mount; false for the main screen, which must look
    * finished on its first frame. */
   animate: boolean;
+  /** Clears the status bar; false inside an iOS page sheet, which already
+   * sits below it. */
+  insetTop?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -123,7 +126,7 @@ export function ConsoleFrame(props: {
       style={[
         styles.frame,
         {
-          paddingTop: insets.top + 8,
+          paddingTop: (props.insetTop === false ? 0 : insets.top) + 8,
           paddingBottom: Math.max(insets.bottom, 12),
         },
       ]}

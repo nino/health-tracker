@@ -362,9 +362,13 @@ export function MainScreen() {
 
 // A decorative readout for the Console sidebar: year and day of the year.
 function consoleStardate(now: Date): string {
-  const start = new Date(now.getFullYear(), 0, 0);
-  const day = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
-  return `${String(now.getFullYear()).slice(2)}.${String(day).padStart(3, "0")}`;
+  // From calendar fields, so a DST change can't shift it by a day.
+  const year = now.getFullYear();
+  const day = Math.round(
+    (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 0)) /
+      86_400_000,
+  );
+  return `${String(year).slice(2)}.${String(day).padStart(3, "0")}`;
 }
 
 const styles = StyleSheet.create({

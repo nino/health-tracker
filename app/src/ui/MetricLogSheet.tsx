@@ -126,8 +126,9 @@ const styles = StyleSheet.create({
   value: { fontSize: 44, fontWeight: "700" },
   ratingRow: { flexDirection: "row", gap: 4 },
   // Console: two rows of five big pills (its sheets are narrower).
-  ratingGrid: { flexWrap: "wrap", gap: 6 },
-  ratingCell: { flexBasis: "18%", height: 52 },
+  // (17% leaves room for the gaps down to a 320 pt wide phone.)
+  ratingGrid: { flexWrap: "wrap", gap: 5 },
+  ratingCell: { flexBasis: "17%", height: 52 },
   rating: {
     flex: 1,
     height: 44,
