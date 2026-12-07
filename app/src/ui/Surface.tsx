@@ -39,6 +39,9 @@ export function wellStyle(theme: Theme): TextStyle {
     color: theme.text,
     backgroundColor: theme.card,
     borderRadius: theme.radius.card,
+    // Typed text in the theme's face (inputs aren't Text, so Text.tsx
+    // doesn't reach them).
+    ...(theme.font && { fontFamily: theme.font.regular }),
     ...(theme.shadow.well
       ? { boxShadow: theme.shadow.well }
       : { borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth }),

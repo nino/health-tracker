@@ -30,6 +30,7 @@ export function DateField(props: {
           value={props.value}
           mode="datetime"
           display="compact"
+          accentColor={theme.tint}
           maximumDate={new Date()}
           onValueChange={(_, date) => changeClamped(date)}
         />
