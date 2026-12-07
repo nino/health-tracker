@@ -62,9 +62,11 @@ import { useMountEffect } from "./useMountEffect";
 // two-finger drag on the sheet triggers, even with scrolling off. So the
 // plot sits inside a native TwoFingerGuard (modules/two-finger-guard): while
 // two fingers are down on it, ancestor pans wait for it, and it never cancels
-// touches itself. ChartPlot below does the wrapping. The chart still claims the responder for its
-// gestures, so a Pressable underneath is cancelled and Android's ScrollView
-// can't intercept; the responder callbacks only drive the mouse pan on web.
+// touches itself. ChartPlot below does the wrapping.
+//
+// The chart still claims the responder for its gestures, so a Pressable
+// underneath is cancelled and Android's ScrollView can't intercept; the
+// responder callbacks only drive the mouse pan on web.
 
 /** Target pixel spacing between x-axis labels. */
 const LABEL_SPACING = 64;
