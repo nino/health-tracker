@@ -18,8 +18,8 @@ final class TwoFingerGuardView: ExpoView {
 /// Recognizes as soon as two fingers are down on this view, and makes every
 /// pan on an ancestor (the sheet's scroll view, the pageSheet's own
 /// presentation pan) wait for it to fail. It never cancels touches, so React
-/// Native keeps receiving them; with one finger it fails on the first move,
-/// so ordinary scrolling is unaffected.
+/// Native keeps receiving them; with one finger it fails after 8 pt of
+/// movement, so ordinary scrolling starts barely later than before.
 final class TwoFingerRecognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
   private var touches = Set<UITouch>()
   private var start: CGPoint = .zero
