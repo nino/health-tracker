@@ -24,3 +24,13 @@ export function relativeAge(lastDate: Date | null, now: Date): string {
   if (hours < 24) return `${hours}h`;
   return `${Math.floor(hours / 24)}d`;
 }
+
+/** The Console theme's fixed-width readout of relativeAge: "02H", "13D",
+ * "45M", and "----" for never. Over 99 days it stays at "99D". */
+export function consoleAge(lastDate: Date | null, now: Date): string {
+  const age = relativeAge(lastDate, now);
+  if (age === "never") return "----";
+  const unit = age.slice(-1).toUpperCase();
+  const count = Math.min(99, Number(age.slice(0, -1)));
+  return `${String(count).padStart(2, "0")}${unit}`;
+}

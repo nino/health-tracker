@@ -7,6 +7,7 @@ import { customEntryKind, type CustomItem } from "../store/customItems";
 import { PlainButton, PrimaryButton } from "./Buttons";
 import { DateField } from "./DateField";
 import { SheetModal } from "./SheetModal";
+import { wellStyle } from "./Surface";
 import { useTheme } from "./theme";
 
 /** Log sheet for numeric custom items: type any number (reps, weight,
@@ -39,14 +40,7 @@ export function NumericLogSheet(props: {
       closeLabel={null}
     >
       <TextInput
-        style={[
-          styles.input,
-          {
-            color: theme.text,
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-          },
-        ]}
+        style={[styles.input, wellStyle(theme)]}
         value={text}
         onChangeText={setText}
         placeholder="0"
@@ -63,8 +57,6 @@ export function NumericLogSheet(props: {
 
 const styles = StyleSheet.create({
   input: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: 12,
     fontSize: 22,
     textAlign: "center",

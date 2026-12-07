@@ -5,13 +5,15 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ConsoleFrame, consoleAccent, type SidebarBlock } from "./ConsoleFrame";
 import { ScrollLockContext } from "./scrollLock";
 import { useTheme } from "./theme";
+import { CONSOLE_COLORS } from "./themes";
+import { Text } from "./Text";
 
 // Set by a host that owns the Modal itself (SheetDeck, for the Save & Next
 // chain): sheets inside it render only their frame, so swapping one log
@@ -33,9 +35,16 @@ export function SheetModal(props: {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const closeLabel = props.closeLabel === undefined ? "Done" : props.closeLabel;
-  // iOS pageSheet floats below the status bar; Android modals are
-  // edge-to-edge, so the header needs the top inset there.
-  const headerTopInset = Platform.OS === "android" ? insets.top : 0;
+  const consoleLook = theme.id === "console";
+  // Fixed when the sheet opens: iOS can't switch a presented modal between
+  // a page sheet and full screen (Settings stays a page sheet when the look
+  // is changed from inside it, until it closes).
+  const [fullScreen] = useState(consoleLook);
+  // iOS pageSheet floats below the status bar; Android modals (and a
+  // full-screen one left over from Console) are edge-to-edge, so the header
+  // needs the top inset there.
+  const headerTopInset =
+    Platform.OS === "android" || fullScreen ? insets.top : 0;
   const hosted = useContext(HostedSheetContext);
   // Charts switch scrolling off for the duration of a pinch/pan (see
   // scrollLock.tsx); everything else leaves it alone.
@@ -49,7 +58,35 @@ export function SheetModal(props: {
       setScrollLocks((n) => n - 1);
     };
   };
-  const frame = (
+  const scroll = (
+    <ScrollView
+      // Without this, the first tap on Save while the keyboard is up
+      // only dismisses the keyboard and never reaches the button.
+      keyboardShouldPersistTaps="handled"
+      scrollEnabled={scrollLocks === 0}
+      contentContainerStyle={[
+        styles.content,
+        consoleLook
+          ? styles.consoleContent
+          : { paddingBottom: 40 + insets.bottom },
+      ]}
+    >
+      <ScrollLockContext.Provider value={acquireScrollLock}>
+        {props.children}
+      </ScrollLockContext.Provider>
+    </ScrollView>
+  );
+  const frame = consoleLook ? (
+    <ConsoleFrame
+      title={props.title}
+      accent={consoleAccent(props.title)}
+      sidebar={consoleSidebar(props.title, closeLabel, props.onClose)}
+      animate
+      insetTop={fullScreen || Platform.OS === "android"}
+    >
+      {scroll}
+    </ConsoleFrame>
+  ) : (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <View
         style={[
@@ -69,33 +106,51 @@ export function SheetModal(props: {
         <Text style={[styles.title, { color: theme.text }]}>{props.title}</Text>
         <View style={styles.headerSpacer} />
       </View>
-      <ScrollView
-        // Without this, the first tap on Save while the keyboard is up
-        // only dismisses the keyboard and never reaches the button.
-        keyboardShouldPersistTaps="handled"
-        scrollEnabled={scrollLocks === 0}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: 40 + insets.bottom },
-        ]}
-      >
-        <ScrollLockContext.Provider value={acquireScrollLock}>
-          {props.children}
-        </ScrollLockContext.Provider>
-      </ScrollView>
+      {scroll}
     </View>
   );
   if (hosted) return frame;
   return (
     <Modal
       visible={props.visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
+      // Console draws itself in (see ConsoleFrame) over the whole screen;
+      // a sliding page sheet would be iOS's motion, not its own.
+      animationType={fullScreen ? "none" : "slide"}
+      presentationStyle={fullScreen ? "fullScreen" : "pageSheet"}
       onRequestClose={props.onClose}
     >
       {frame}
     </Modal>
   );
+}
+
+// The Console sidebar: the close button (when the sheet has one), then
+// coloured blocks with made-up readouts.
+function consoleSidebar(
+  title: string,
+  closeLabel: string | null,
+  onClose: () => void,
+): SidebarBlock[] {
+  const code = String(title.length * 37 + 1000).slice(-4);
+  return [
+    ...(closeLabel !== null
+      ? [
+          {
+            label: closeLabel,
+            color: CONSOLE_COLORS.violet,
+            height: 64,
+            onPress: onClose,
+          },
+        ]
+      : []),
+    {
+      label: `${code.slice(0, 2)}-${code.slice(2)}`,
+      color: CONSOLE_COLORS.lilac,
+      height: 96,
+    },
+    { label: "", color: CONSOLE_COLORS.panel, height: 40 },
+    { label: "", color: CONSOLE_COLORS.peach },
+  ];
 }
 
 const styles = StyleSheet.create({
@@ -112,4 +167,5 @@ const styles = StyleSheet.create({
   headerSpacer: { minWidth: 60 },
   title: { fontSize: 17, fontWeight: "600" },
   content: { padding: 20, paddingTop: 24, gap: 20 },
+  consoleContent: { paddingHorizontal: 0, paddingTop: 8, paddingBottom: 24 },
 });

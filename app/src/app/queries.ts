@@ -1,7 +1,11 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { listCustomItems } from "../store/customItems";
-import { getEnabledSymptomIds, getErrorReportingId } from "../store/settings";
+import {
+  getEnabledSymptomIds,
+  getErrorReportingId,
+  getThemeId,
+} from "../store/settings";
 import { appDb, entryStore } from "./appDb";
 import { readLocationTracking } from "./location";
 
@@ -23,6 +27,7 @@ export const settingsKeys = {
   enabledSymptomIds: ["enabledSymptomIds"] as const,
   errorReporting: ["errorReporting"] as const,
   locationTracking: ["locationTracking"] as const,
+  theme: ["theme"] as const,
 };
 
 // The reads behind the main screen's queries, shared with
@@ -30,6 +35,7 @@ export const settingsKeys = {
 const readLastDates = () => entryStore.lastDates();
 const readEnabledSymptomIds = () => getEnabledSymptomIds(appDb);
 const readCustomItems = () => listCustomItems(appDb);
+export const readThemeId = () => getThemeId(appDb);
 
 export function entriesByKindOptions(kind: string) {
   return queryOptions({
@@ -64,6 +70,10 @@ export function errorReportingOptions() {
     queryKey: settingsKeys.errorReporting,
     queryFn: () => getErrorReportingId(appDb) !== null,
   });
+}
+
+export function themeOptions() {
+  return queryOptions({ queryKey: settingsKeys.theme, queryFn: readThemeId });
 }
 
 export function locationTrackingOptions() {
@@ -103,4 +113,6 @@ export function primeMainScreenQueries(client: QueryClient): void {
   prime(() =>
     client.setQueryData(customItemsOptions().queryKey, readCustomItems()),
   );
+  // The theme too: a first frame in the wrong look would flash.
+  prime(() => client.setQueryData(themeOptions().queryKey, readThemeId()));
 }

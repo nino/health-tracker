@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 
 import { saveEntry } from "../app/health";
 import { type Metric } from "../catalog";
@@ -8,7 +8,9 @@ import { PlainButton, PrimaryButton, TintedButton } from "./Buttons";
 import { DateField } from "./DateField";
 import { SaveButtonRow } from "./SaveButtonRow";
 import { SheetModal } from "./SheetModal";
-import { useTheme } from "./theme";
+import { useTheme, type Theme } from "./theme";
+import { CONSOLE_COLORS } from "./themes";
+import { Text } from "./Text";
 
 export function MetricLogSheet(props: {
   metric: Metric;
@@ -53,21 +55,32 @@ export function MetricLogSheet(props: {
           {value == null ? "Select a value" : props.metric.describe(value)}
         </Text>
       </View>
-      <View style={styles.ratingRow}>
+      <View
+        style={[styles.ratingRow, theme.id === "console" && styles.ratingGrid]}
+      >
         {ratings.map((rating) => (
           <Pressable
             key={rating}
             onPress={() => setValue(rating)}
             style={[
               styles.rating,
-              { backgroundColor: theme.card, borderColor: theme.border },
-              rating === value && { backgroundColor: theme.tint },
+              theme.id === "console" && styles.ratingCell,
+              ratingLook(theme, rating),
+              rating === value && {
+                backgroundColor: theme.tint,
+                boxShadow: theme.shadow.tint ?? undefined,
+              },
             ]}
           >
             <Text
               style={[
                 styles.ratingLabel,
-                { color: rating === value ? "#ffffff" : theme.text },
+                {
+                  color:
+                    rating === value || theme.id === "console"
+                      ? theme.onTint
+                      : theme.text,
+                },
               ]}
             >
               {rating}
@@ -89,15 +102,36 @@ export function MetricLogSheet(props: {
   );
 }
 
+// Unpicked values: plain keys, raised keys (Depth) or alternating lilac and
+// violet pills (Console).
+function ratingLook(theme: Theme, rating: number): ViewStyle {
+  if (theme.id === "console") {
+    return {
+      borderRadius: theme.radius.control,
+      backgroundColor:
+        rating % 2 ? CONSOLE_COLORS.violet : CONSOLE_COLORS.lilac,
+    };
+  }
+  return {
+    borderRadius: theme.radius.control,
+    backgroundColor: theme.card,
+    ...(theme.shadow.raised
+      ? { boxShadow: theme.shadow.raised }
+      : { borderColor: theme.border, borderWidth: StyleSheet.hairlineWidth }),
+  };
+}
+
 const styles = StyleSheet.create({
   readout: { alignItems: "center", gap: 4 },
   value: { fontSize: 44, fontWeight: "700" },
   ratingRow: { flexDirection: "row", gap: 4 },
+  // Console: two rows of five big pills (its sheets are narrower).
+  // (17% leaves room for the gaps down to a 320 pt wide phone.)
+  ratingGrid: { flexWrap: "wrap", gap: 5 },
+  ratingCell: { flexBasis: "17%", height: 52 },
   rating: {
     flex: 1,
     height: 44,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },

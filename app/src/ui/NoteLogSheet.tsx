@@ -7,6 +7,7 @@ import { NOTE } from "../catalog/note";
 import { PlainButton, PrimaryButton } from "./Buttons";
 import { DateField } from "./DateField";
 import { SheetModal } from "./SheetModal";
+import { wellStyle } from "./Surface";
 import { useTheme } from "./theme";
 
 /** Free-text log sheet for the built-in quick note: truly one-off entries,
@@ -34,14 +35,7 @@ export function NoteLogSheet(props: { onClose: () => void }) {
       closeLabel={null}
     >
       <TextInput
-        style={[
-          styles.input,
-          {
-            color: theme.text,
-            backgroundColor: theme.card,
-            borderColor: theme.border,
-          },
-        ]}
+        style={[styles.input, wellStyle(theme)]}
         value={text}
         onChangeText={setText}
         placeholder="What happened?"
@@ -61,12 +55,5 @@ export function NoteLogSheet(props: { onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  input: {
-    minHeight: 88,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    fontSize: 16,
-    textAlignVertical: "top",
-  },
+  input: { minHeight: 88, padding: 12, fontSize: 16, textAlignVertical: "top" },
 });

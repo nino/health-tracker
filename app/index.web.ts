@@ -2,6 +2,7 @@
 import "./src/app/startupEntry";
 
 import { registerRootComponent } from "expo";
+import { loadAsync } from "expo-font";
 import { openDatabaseAsync } from "expo-sqlite";
 
 import { App } from "./App";
@@ -20,6 +21,12 @@ import { markStartup } from "./src/app/startupMarks";
 void (async () => {
   const db = await openDatabaseAsync("health-tracker.db");
   await db.closeAsync();
+  // Native builds embed the theme fonts (the expo-font plugin in app.json);
+  // the web build has to load them.
+  await loadAsync({
+    "Antonio-Regular": require("./assets/fonts/Antonio-Regular.ttf"),
+    "Antonio-Bold": require("./assets/fonts/Antonio-Bold.ttf"),
+  });
   primeMainScreenQueries(queryClient);
   markStartup("storePrimed"); // on web, this includes the worker warm-up
   registerRootComponent(App);

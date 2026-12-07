@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { entryStore } from "../app/appDb";
@@ -16,6 +16,8 @@ import { NOTE } from "../catalog/note";
 import { nextUp } from "../lib/nextUp";
 import { weightedRandomByRecency } from "../lib/randomPick";
 import { customEntryKind, type CustomItem } from "../store/customItems";
+import { ConsoleFrame } from "./ConsoleFrame";
+import { ConsoleRow } from "./ConsoleRow";
 import { EventLogSheet } from "./EventLogSheet";
 import { HistorySheet } from "./HistorySheet";
 import { InfoSheet } from "./InfoSheet";
@@ -27,7 +29,9 @@ import { SheetDeck } from "./SheetDeck";
 import { SymptomLogSheet } from "./SymptomLogSheet";
 import { Tile, PlainTile } from "./Tile";
 import { useTheme } from "./theme";
+import { CONSOLE_COLORS } from "./themes";
 import { useMountEffect } from "./useMountEffect";
+import { Text } from "./Text";
 
 // Re-render every minute so relative ages and staleness colors stay current
 // (the TimelineView equivalent).
@@ -133,24 +137,34 @@ export function MainScreen() {
     );
   };
 
-  return (
-    <View
-      style={[
-        styles.screen,
-        { backgroundColor: theme.background, paddingTop: insets.top },
-      ]}
-      onLayout={reportStartupOnFirstLayout}
-    >
+  const consoleLook = theme.id === "console";
+  const standardScreen = (
+    <>
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>Log Symptom</Text>
         <View style={styles.headerButtons}>
-          <Pressable onPress={() => setShowingHistory(true)} hitSlop={8}>
+          <Pressable
+            onPress={() => setShowingHistory(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="History"
+          >
             <Text style={styles.headerIcon}>📈</Text>
           </Pressable>
-          <Pressable onPress={() => setShowingInfo(true)} hitSlop={8}>
+          <Pressable
+            onPress={() => setShowingInfo(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="About"
+          >
             <Text style={styles.headerIcon}>ℹ️</Text>
           </Pressable>
-          <Pressable onPress={() => setShowingSettings(true)} hitSlop={8}>
+          <Pressable
+            onPress={() => setShowingSettings(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+          >
             <Text style={styles.headerIcon}>⚙️</Text>
           </Pressable>
         </View>
@@ -206,6 +220,106 @@ export function MainScreen() {
           </Text>
         )}
       </ScrollView>
+    </>
+  );
+
+  const consoleScreen = (
+    <ConsoleFrame
+      title="Log symptom"
+      accent={CONSOLE_COLORS.orange}
+      animate={false}
+      sidebar={[
+        {
+          label: "History",
+          color: CONSOLE_COLORS.peach,
+          height: 58,
+          onPress: () => setShowingHistory(true),
+        },
+        {
+          label: "About",
+          color: CONSOLE_COLORS.violet,
+          height: 58,
+          onPress: () => setShowingInfo(true),
+        },
+        {
+          label: "Settings",
+          color: CONSOLE_COLORS.lilac,
+          height: 58,
+          onPress: () => setShowingSettings(true),
+        },
+        {
+          label: NOTE.name,
+          color: CONSOLE_COLORS.gold,
+          height: 58,
+          onPress: () => setShowingNote(true),
+        },
+        ...(enabledSymptoms.length > 0
+          ? [
+              {
+                label: "Random",
+                color: CONSOLE_COLORS.orange,
+                height: 58,
+                onPress: pickRandom,
+              },
+            ]
+          : []),
+        { label: consoleStardate(now), color: CONSOLE_COLORS.rust },
+      ]}
+      footerText={`${gridItems.length + otherItems.length} items monitored`}
+    >
+      <ScrollView contentContainerStyle={styles.consoleList}>
+        {gridMetrics.map((metric) => (
+          <ConsoleRow
+            key={metric.id}
+            title={metric.name}
+            band={CONSOLE_COLORS.peach}
+            lastDate={dates.get(metric.id) ?? null}
+            now={now}
+            onPress={() => setLogItem(metric)}
+          />
+        ))}
+        {enabledSymptoms.map((symptom) => (
+          <ConsoleRow
+            key={symptom.id}
+            title={symptom.name}
+            band={CONSOLE_COLORS.lilac}
+            lastDate={dates.get(symptom.id) ?? null}
+            now={now}
+            onPress={() => setLogItem(symptom)}
+          />
+        ))}
+        {otherItems.map((item) => (
+          <ConsoleRow
+            key={item.id}
+            title={item.name}
+            band={CONSOLE_COLORS.violet}
+            lastDate={dates.get(customEntryKind(item.id)) ?? null}
+            now={now}
+            onPress={() => setSelectedCustom(item)}
+          />
+        ))}
+        {enabledIds.isSuccess && enabledSymptoms.length === 0 && (
+          <Text style={[styles.empty, { color: theme.secondaryText }]}>
+            No symptoms enabled. Add some in Settings.
+          </Text>
+        )}
+      </ScrollView>
+    </ConsoleFrame>
+  );
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        {
+          backgroundColor: theme.background,
+          // The console frame keeps clear of the insets itself.
+          paddingTop: consoleLook ? 0 : insets.top,
+        },
+      ]}
+      onLayout={reportStartupOnFirstLayout}
+    >
+      {consoleLook ? consoleScreen : standardScreen}
 
       {logItem && (
         <SheetDeck
@@ -246,6 +360,17 @@ export function MainScreen() {
   );
 }
 
+// A decorative readout for the Console sidebar: year and day of the year.
+function consoleStardate(now: Date): string {
+  // From calendar fields, so a DST change can't shift it by a day.
+  const year = now.getFullYear();
+  const day = Math.round(
+    (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 0)) /
+      86_400_000,
+  );
+  return `${String(year).slice(2)}.${String(day).padStart(3, "0")}`;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: {
@@ -265,4 +390,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   empty: { width: "100%", textAlign: "center", marginTop: 24 },
+  consoleList: { gap: 5, paddingBottom: 8 },
 });
