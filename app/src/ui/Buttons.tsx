@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type ViewStyle } from "react-native";
 
-import { CONSOLE_COLORS, type Theme } from "./themes";
+import { CONSOLE_COLORS, GROVE_COLORS, type Theme } from "./themes";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
 
@@ -54,9 +54,14 @@ export function TintedButton(props: {
   const look: ViewStyle =
     theme.id === "console"
       ? { ...consoleShape, backgroundColor: CONSOLE_COLORS.peach }
-      : theme.shadow.raised
-        ? { backgroundColor: theme.card, boxShadow: theme.shadow.raised }
-        : { backgroundColor: `${theme.tint}26` };
+      : theme.id === "grove"
+        ? {
+            backgroundColor: GROVE_COLORS.wood,
+            boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px ${GROVE_COLORS.woodDark}, 0 2px 4px rgba(60, 35, 10, 0.35)`,
+          }
+        : theme.shadow.raised
+          ? { backgroundColor: theme.card, boxShadow: theme.shadow.raised }
+          : { backgroundColor: `${theme.tint}26` };
   return (
     <Pressable
       onPress={props.onPress}
@@ -72,7 +77,14 @@ export function TintedButton(props: {
       <Text
         style={[
           styles.primaryLabel,
-          { color: theme.id === "console" ? theme.onTint : theme.tint },
+          {
+            color:
+              theme.id === "console"
+                ? theme.onTint
+                : theme.id === "grove"
+                  ? GROVE_COLORS.cream
+                  : theme.tint,
+          },
         ]}
       >
         {props.label}
@@ -104,7 +116,14 @@ export function PlainButton(props: { label: string; onPress: () => void }) {
       onPress={props.onPress}
       style={({ pressed }) => [styles.plain, pressed && styles.pressed]}
     >
-      <Text style={[styles.plainLabel, { color: theme.tint }]}>
+      <Text
+        style={[
+          styles.plainLabel,
+          theme.id === "grove"
+            ? { color: theme.secondaryText, fontWeight: "700" }
+            : { color: theme.tint },
+        ]}
+      >
         {props.label}
       </Text>
     </Pressable>

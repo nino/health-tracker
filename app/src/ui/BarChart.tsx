@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { ClipPath, Defs, G, Line, Rect } from "react-native-svg";
 
 import { scaleTime, type ChartInputPoint } from "../lib/chartGeometry";
@@ -11,6 +11,7 @@ import {
   XAxis,
   XGridLines,
 } from "./chartViewport";
+import { Text } from "./Text";
 import { useTheme } from "./theme";
 
 const HEIGHT = 140;

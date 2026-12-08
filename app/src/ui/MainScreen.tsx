@@ -19,6 +19,8 @@ import { customEntryKind, type CustomItem } from "../store/customItems";
 import { ConsoleFrame } from "./ConsoleFrame";
 import { ConsoleRow } from "./ConsoleRow";
 import { EventLogSheet } from "./EventLogSheet";
+import { GlassBackdrop, RefractionReadout } from "./GlassArt";
+import { Linen, WoodButton, WoodPanel, woodText } from "./GroveArt";
 import { HistorySheet } from "./HistorySheet";
 import { InfoSheet } from "./InfoSheet";
 import { MetricLogSheet } from "./MetricLogSheet";
@@ -138,37 +140,71 @@ export function MainScreen() {
   };
 
   const consoleLook = theme.id === "console";
+  const groveLook = theme.id === "grove";
+  const glassLook = theme.id === "glass";
+  const plainHeader = (
+    <View style={styles.header}>
+      <Text style={[styles.title, { color: theme.text }]}>Log Symptom</Text>
+      <View style={styles.headerButtons}>
+        <Pressable
+          onPress={() => setShowingHistory(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="History"
+        >
+          <Text style={styles.headerIcon}>📈</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setShowingInfo(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="About"
+        >
+          <Text style={styles.headerIcon}>ℹ️</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setShowingSettings(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+        >
+          <Text style={styles.headerIcon}>⚙️</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+  const groveHeader = (
+    <WoodPanel
+      style={{
+        ...styles.header,
+        ...styles.woodHeader,
+        paddingTop: insets.top + 12,
+      }}
+    >
+      <Text style={[styles.title, woodText]}>Log Symptom</Text>
+      <View style={styles.headerButtons}>
+        <WoodButton
+          label="📈"
+          accessibilityLabel="History"
+          onPress={() => setShowingHistory(true)}
+        />
+        <WoodButton
+          label="ℹ️"
+          accessibilityLabel="About"
+          onPress={() => setShowingInfo(true)}
+        />
+        <WoodButton
+          label="⚙️"
+          accessibilityLabel="Settings"
+          onPress={() => setShowingSettings(true)}
+        />
+      </View>
+    </WoodPanel>
+  );
   const standardScreen = (
     <>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.text }]}>Log Symptom</Text>
-        <View style={styles.headerButtons}>
-          <Pressable
-            onPress={() => setShowingHistory(true)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="History"
-          >
-            <Text style={styles.headerIcon}>📈</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setShowingInfo(true)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="About"
-          >
-            <Text style={styles.headerIcon}>ℹ️</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setShowingSettings(true)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-          >
-            <Text style={styles.headerIcon}>⚙️</Text>
-          </Pressable>
-        </View>
-      </View>
+      {groveLook ? groveHeader : plainHeader}
+      {glassLook && <RefractionReadout />}
 
       <ScrollView
         contentContainerStyle={[
@@ -313,12 +349,15 @@ export function MainScreen() {
         styles.screen,
         {
           backgroundColor: theme.background,
-          // The console frame keeps clear of the insets itself.
-          paddingTop: consoleLook ? 0 : insets.top,
+          // The console frame and the wood header keep clear of the insets
+          // themselves.
+          paddingTop: consoleLook || groveLook ? 0 : insets.top,
         },
       ]}
       onLayout={reportStartupOnFirstLayout}
     >
+      {groveLook && <Linen />}
+      {glassLook && <GlassBackdrop />}
       {consoleLook ? consoleScreen : standardScreen}
 
       {logItem && (
@@ -382,6 +421,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 28, fontWeight: "700" },
   headerButtons: { flexDirection: "row", gap: 16 },
+  woodHeader: { paddingBottom: 14, marginBottom: 12 },
   headerIcon: { fontSize: 22 },
   grid: {
     flexDirection: "row",

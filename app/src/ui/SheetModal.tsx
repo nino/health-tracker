@@ -10,6 +10,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConsoleFrame, consoleAccent, type SidebarBlock } from "./ConsoleFrame";
+import { GlassBackdrop } from "./GlassArt";
+import { Linen, WoodButton, WoodPanel, woodText } from "./GroveArt";
 import { ScrollLockContext } from "./scrollLock";
 import { useTheme } from "./theme";
 import { CONSOLE_COLORS } from "./themes";
@@ -36,6 +38,8 @@ export function SheetModal(props: {
   const insets = useSafeAreaInsets();
   const closeLabel = props.closeLabel === undefined ? "Done" : props.closeLabel;
   const consoleLook = theme.id === "console";
+  const groveLook = theme.id === "grove";
+  const glassLook = theme.id === "glass";
   // Fixed when the sheet opens: iOS can't switch a presented modal between
   // a page sheet and full screen (Settings stays a page sheet when the look
   // is changed from inside it, until it closes).
@@ -88,24 +92,56 @@ export function SheetModal(props: {
     </ConsoleFrame>
   ) : (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: theme.border, paddingTop: 14 + headerTopInset },
-        ]}
-      >
-        {closeLabel !== null ? (
-          <Pressable onPress={props.onClose} hitSlop={8}>
-            <Text style={[styles.headerButton, { color: theme.tint }]}>
-              {closeLabel}
+      {glassLook && <GlassBackdrop />}
+      {groveLook ? (
+        <>
+          <Linen />
+          <WoodPanel
+            style={{
+              ...styles.header,
+              ...styles.woodHeader,
+              paddingTop: 16 + headerTopInset,
+            }}
+            seed={props.title.length}
+          >
+            {closeLabel !== null ? (
+              <View style={styles.headerSpacer}>
+                <WoodButton label={closeLabel} onPress={props.onClose} />
+              </View>
+            ) : (
+              <View style={styles.headerSpacer} />
+            )}
+            <Text style={[styles.title, styles.woodTitle, woodText]}>
+              {props.title}
             </Text>
-          </Pressable>
-        ) : (
+            <View style={styles.headerSpacer} />
+          </WoodPanel>
+        </>
+      ) : (
+        <View
+          style={[
+            styles.header,
+            {
+              borderBottomColor: theme.border,
+              paddingTop: 14 + headerTopInset,
+            },
+          ]}
+        >
+          {closeLabel !== null ? (
+            <Pressable onPress={props.onClose} hitSlop={8}>
+              <Text style={[styles.headerButton, { color: theme.tint }]}>
+                {closeLabel}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.headerSpacer} />
+          )}
+          <Text style={[styles.title, { color: theme.text }]}>
+            {props.title}
+          </Text>
           <View style={styles.headerSpacer} />
-        )}
-        <Text style={[styles.title, { color: theme.text }]}>{props.title}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+        </View>
+      )}
       {scroll}
     </View>
   );
@@ -164,7 +200,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerButton: { fontSize: 17, minWidth: 60 },
-  headerSpacer: { minWidth: 60 },
+  headerSpacer: { minWidth: 60, alignItems: "flex-start" },
+  woodHeader: { paddingBottom: 14, borderBottomWidth: 1 },
+  woodTitle: { fontSize: 21, fontWeight: "700" },
   title: { fontSize: 17, fontWeight: "600" },
   content: { padding: 20, paddingTop: 24, gap: 20 },
   consoleContent: { paddingHorizontal: 0, paddingTop: 8, paddingBottom: 24 },

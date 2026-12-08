@@ -33,4 +33,14 @@ describe("themes", () => {
       }
     }
   });
+
+  test("Reduce Transparency makes glass opaque and only glass", () => {
+    const glass = resolveTheme("glass", "dark", true);
+    expect(glass.card).toMatch(/^#/);
+    expect(glass.font?.fringe).toBeUndefined();
+    for (const id of THEME_IDS) {
+      if (id === "glass") continue;
+      expect(resolveTheme(id, "dark", true)).toBe(resolveTheme(id, "dark"));
+    }
+  });
 });

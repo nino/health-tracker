@@ -12,6 +12,9 @@ export interface ThemeFont {
   /** Multiplies every font size: a condensed face reads smaller. */
   scale: number;
   uppercase: boolean;
+  /** A coloured offset copy behind every text (Glass's chromatic
+   * aberration). */
+  fringe?: string;
 }
 
 export interface Theme {
@@ -182,6 +185,128 @@ const consoleTheme: Theme = {
   glowingDots: false,
 };
 
+// iOS 6 in a forest: a carved wood header, linen ground, paper tiles with
+// stitched icon wells, leaves for recency, pebbles for numbers, serif type.
+// Light only.
+export const GROVE_COLORS = {
+  wood: "#8f5d2e",
+  woodDark: "#5a3615",
+  woodLight: "#a8743e",
+  cream: "#fbf1da",
+  linen: "#efe5cf",
+  linenThread: "#e2d5b8",
+  paper: "#fbf5e6",
+  stitch: "#c2a978",
+  moss: "#5f9a2c",
+  mossDark: "#355d14",
+  ink: "#4a3a24",
+} as const;
+
+const grove: Theme = {
+  id: "grove",
+  scheme: "light",
+  background: GROVE_COLORS.linen,
+  card: GROVE_COLORS.paper,
+  text: GROVE_COLORS.ink,
+  secondaryText: "#7a6646",
+  border: "#d8c7a2",
+  tint: GROVE_COLORS.moss,
+  onTint: "#ffffff",
+  // Leaves: spring green, summer, then turning to autumn red.
+  staleness: {
+    fresh: "#8cc63f",
+    green: "#4f8a2b",
+    yellow: "#d9b02a",
+    orange: "#d9761c",
+    red: "#b5381f",
+  },
+  series: { good: "#3f7a1e", bad: "#a8501c", neutral: "#4a6a8a" },
+  success: GROVE_COLORS.mossDark,
+  switchOn: GROVE_COLORS.moss,
+  radius: { tile: 12, card: 8, control: 10, button: 10 },
+  font: {
+    regular: "AlegreyaSans-Regular",
+    bold: "Alegreya-Bold",
+    scale: 1.08,
+    uppercase: false,
+  },
+  shadow: {
+    raised:
+      "inset 0 1px 0 #ffffff, 0 0 0 1px #d8c7a2, 0 2px 0 #d3c09a, 0 4px 8px rgba(80, 55, 20, 0.18)",
+    pressed:
+      "inset 0 2px 5px rgba(80, 55, 20, 0.3), 0 0 0 1px #c9b48a, 0 1px 0 #ffffff",
+    well: "inset 0 1px 3px rgba(80, 55, 20, 0.25), 0 0 0 1px #d8c7a2, 0 1px 0 #ffffff",
+    tint: "inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1px #355d14, 0 2px 4px rgba(40, 60, 10, 0.35)",
+  },
+  glowingDots: false,
+};
+
+// Liquid Glass, but too much (a parody Nino asked for): everything a
+// translucent wobbly lozenge over neon blobs, rainbow-fringed edges and text,
+// presses that jiggle. Dark scheme, since the text is white.
+export const GLASS_COLORS = {
+  pink: "#ff5ec4",
+  cyan: "#3ee8ff",
+  yellow: "#ffd23e",
+  violet: "#7a5cff",
+  mint: "#36ffb0",
+  orange: "#ff7a59",
+  purple: "#b43cff",
+  blue: "#3c7bff",
+} as const;
+
+const GLASS_EDGE =
+  "inset 0 3px 2px rgba(255, 255, 255, 0.9), inset 8px 0 14px rgba(255, 0, 170, 0.3), inset -8px 0 14px rgba(0, 220, 255, 0.3), 0 0 0 1.5px rgba(255, 255, 255, 0.8)";
+
+const glass: Theme = {
+  id: "glass",
+  scheme: "dark",
+  background: "#5a2a9a",
+  card: "rgba(255, 255, 255, 0.2)",
+  text: "#ffffff",
+  secondaryText: "rgba(255, 255, 255, 0.78)",
+  border: "rgba(255, 255, 255, 0.45)",
+  // White, since any colour vanishes over the blob of the same colour.
+  tint: "#ffffff",
+  onTint: "#6a1fa0",
+  staleness: {
+    fresh: GLASS_COLORS.cyan,
+    green: GLASS_COLORS.mint,
+    yellow: GLASS_COLORS.yellow,
+    orange: "#ff9a3e",
+    red: "#ff3e6c",
+  },
+  series: {
+    good: GLASS_COLORS.mint,
+    bad: GLASS_COLORS.yellow,
+    neutral: "#ffffff",
+  },
+  success: GLASS_COLORS.mint,
+  switchOn: GLASS_COLORS.pink,
+  radius: { tile: 26, card: 28, control: 999, button: 999 },
+  font: {
+    regular: "Fredoka-Medium",
+    bold: "Fredoka-Bold",
+    scale: 1.02,
+    uppercase: false,
+    fringe: "rgba(255, 0, 110, 0.65)",
+  },
+  shadow: {
+    raised: `${GLASS_EDGE}, 0 16px 28px -6px rgba(60, 0, 120, 0.5)`,
+    pressed: `${GLASS_EDGE}, 0 6px 12px -4px rgba(60, 0, 120, 0.5)`,
+    well: "inset 0 2px 8px rgba(60, 0, 120, 0.45), 0 0 0 1.5px rgba(255, 255, 255, 0.6)",
+    tint: `${GLASS_EDGE}, 0 0 24px rgba(255, 255, 255, 0.7)`,
+  },
+  glowingDots: true,
+};
+
+/** Glass with Reduce Transparency on: the same look on solid fills. */
+const glassOpaque: Theme = {
+  ...glass,
+  card: "#7a4ab8",
+  font: glass.font && { ...glass.font, fringe: undefined },
+};
+
 export interface ThemeOption {
   id: ThemeId;
   name: string;
@@ -209,6 +334,18 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
     description: "A starship's control panel, always dark",
     swatch: ["#000000", CONSOLE_COLORS.lilac, CONSOLE_COLORS.orange],
   },
+  {
+    id: "grove",
+    name: "Grove",
+    description: "Wood, linen and leaves, always light",
+    swatch: [GROVE_COLORS.wood, GROVE_COLORS.linen, GROVE_COLORS.moss],
+  },
+  {
+    id: "glass",
+    name: "Liquid Glass, but too much",
+    description: "Everything is glass. Everything. Always dark",
+    swatch: [GLASS_COLORS.pink, GLASS_COLORS.cyan, GLASS_COLORS.violet],
+  },
 ];
 
 /** The theme to draw for a setting and the system's current scheme (which
@@ -216,6 +353,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
 export function resolveTheme(
   id: ThemeId,
   systemScheme: string | null | undefined,
+  reduceTransparency = false,
 ): Theme {
   switch (id) {
     case "standard":
@@ -224,6 +362,10 @@ export function resolveTheme(
       return depth;
     case "console":
       return consoleTheme;
+    case "grove":
+      return grove;
+    case "glass":
+      return reduceTransparency ? glassOpaque : glass;
   }
 }
 

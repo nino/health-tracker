@@ -33,6 +33,11 @@ export function Text(props: TextProps) {
     fontWeight: "normal",
   };
   if (font.uppercase) override.textTransform = "uppercase";
+  if (font.fringe !== undefined && !nested) {
+    override.textShadowColor = font.fringe;
+    override.textShadowOffset = { width: -1.5, height: 0 };
+    override.textShadowRadius = 0;
+  }
   // A nested Text without a size inherits its parent's (already scaled) one.
   if (flat.fontSize !== undefined || !nested) {
     override.fontSize = (flat.fontSize ?? DEFAULT_FONT_SIZE) * font.scale;

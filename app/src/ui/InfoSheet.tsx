@@ -5,7 +5,7 @@ import { SheetModal } from "./SheetModal";
 import { stalenessColor, useTheme } from "./theme";
 import { Surface } from "./Surface";
 import { Text } from "./Text";
-import { dotStyle } from "./Tile";
+import { RecencyMark } from "./Tile";
 
 // Labels mirror the thresholds in src/lib/staleness.ts.
 const LEGEND: { bucket: Staleness; label: string }[] = [
@@ -31,12 +31,7 @@ export function InfoSheet(props: { onClose: () => void }) {
       <Surface style={styles.legend}>
         {LEGEND.map((item) => (
           <View key={item.bucket} style={styles.legendRow}>
-            <View
-              style={[
-                styles.dot,
-                dotStyle(stalenessColor(item.bucket, theme), theme),
-              ]}
-            />
+            <RecencyMark color={stalenessColor(item.bucket, theme)} size={10} />
             <Text style={{ color: theme.text }}>{item.label}</Text>
           </View>
         ))}
@@ -53,5 +48,4 @@ const styles = StyleSheet.create({
   paragraph: { lineHeight: 21 },
   legend: { padding: 16, gap: 12 },
   legendRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
 });

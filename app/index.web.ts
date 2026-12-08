@@ -26,6 +26,10 @@ void (async () => {
   await loadAsync({
     "Antonio-Regular": require("./assets/fonts/Antonio-Regular.ttf"),
     "Antonio-Bold": require("./assets/fonts/Antonio-Bold.ttf"),
+    "Alegreya-Bold": require("./assets/fonts/Alegreya-Bold.ttf"),
+    "AlegreyaSans-Regular": require("./assets/fonts/AlegreyaSans-Regular.ttf"),
+    "Fredoka-Medium": require("./assets/fonts/Fredoka-Medium.ttf"),
+    "Fredoka-Bold": require("./assets/fonts/Fredoka-Bold.ttf"),
   });
   primeMainScreenQueries(queryClient);
   markStartup("storePrimed"); // on web, this includes the worker warm-up

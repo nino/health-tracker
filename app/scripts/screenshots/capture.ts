@@ -244,7 +244,12 @@ console.log(`wrote ${date}-${sha}-*.png to ${outDir}`);
 /** The main screens in another look, and its own motion where it has one:
  * a sheet opening, and Save & Next. */
 async function themeTour(id: string) {
-  const option = { depth: "Depth", console: "Console" }[id];
+  const option = {
+    depth: "Depth",
+    console: "Console",
+    grove: "Grove",
+    glass: "Liquid Glass, but too much",
+  }[id];
   if (!option) throw new Error(`unknown THEME ${id}`);
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("radio", { name: new RegExp(option) }).click();
