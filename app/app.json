@@ -42,7 +42,11 @@
         {
           "fonts": [
             "./assets/fonts/Antonio-Regular.ttf",
-            "./assets/fonts/Antonio-Bold.ttf"
+            "./assets/fonts/Antonio-Bold.ttf",
+            "./assets/fonts/Alegreya-Bold.ttf",
+            "./assets/fonts/AlegreyaSans-Regular.ttf",
+            "./assets/fonts/Fredoka-Medium.ttf",
+            "./assets/fonts/Fredoka-Bold.ttf"
           ]
         }
       ],

@@ -5,7 +5,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type ViewProps,
 } from "react-native";
@@ -41,6 +40,7 @@ import {
 } from "../telemetry/chartGesture";
 import { TwoFingerGuard } from "../../modules/two-finger-guard";
 import { useScrollLock } from "./scrollLock";
+import { Text } from "./Text";
 import { useTheme } from "./theme";
 import { useMountEffect } from "./useMountEffect";
 

@@ -6,6 +6,7 @@ import { themeOptions } from "../app/queries";
 import { type Staleness } from "../lib/staleness";
 import { type ThemeId } from "../lib/themeId";
 import { fixedScheme, resolveTheme, type Theme } from "./themes";
+import { useReduceTransparency } from "./useReduceMotion";
 
 export { type Theme } from "./themes";
 
@@ -16,8 +17,11 @@ const ThemeContext = createContext<Theme>(resolveTheme("standard", "light"));
 export function ThemeProvider(props: { children: ReactNode }) {
   const themeId = useQuery(themeOptions()).data ?? "standard";
   const systemScheme = useColorScheme();
+  const reduceTransparency = useReduceTransparency();
   return (
-    <ThemeContext.Provider value={resolveTheme(themeId, systemScheme)}>
+    <ThemeContext.Provider
+      value={resolveTheme(themeId, systemScheme, reduceTransparency)}
+    >
       {props.children}
     </ThemeContext.Provider>
   );

@@ -1,7 +1,13 @@
 // The switchable looks. Kept apart from the theme definitions (src/ui) so the
 // settings store can parse the stored key without importing UI code.
 
-export const THEME_IDS = ["standard", "depth", "console"] as const;
+export const THEME_IDS = [
+  "standard",
+  "depth",
+  "console",
+  "grove",
+  "glass",
+] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
