@@ -133,6 +133,13 @@ export function generateDemoExport(): string {
     }
   }
 
+  // Quick notes (kind "note"): one-off text, listed in History. After the
+  // loop, so the entries above keep their random draws.
+  add("note", 0, 3, 13, "Started the new allergy tablets.");
+  add("note", 0, 24, 21, "Long flight home, slept badly.");
+  add("note", 0, 51, 8, "Dentist at 10. Nervous beforehand, fine after.");
+  add("note", 0, 66, 17, "Headache eased after a walk outside.");
+
   const customItems = [
     {
       id: ENERGY_ID,

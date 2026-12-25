@@ -1,7 +1,7 @@
 import { exportSchema } from "../catalog/exportSchema";
 import { parseISOString, toLocalISOString } from "../lib/dates";
 import { type CustomItemKind } from "./customItems";
-import { type SqlDriver } from "./driver";
+import { type SqlDriver, type SqlParam } from "./driver";
 import { exportLocations } from "./locations";
 import { migrate } from "./migrations";
 
@@ -162,6 +162,47 @@ export class EntryStore {
         [MAX_MIRROR_ATTEMPTS, ...kinds],
       )
       .map(rowToEntry);
+  }
+
+  /** Change an entry's date and/or text. Only entries that were never
+   * mirrored can change (quick notes and events never are): a health
+   * backend's copy would keep the old values. Returns whether a row
+   * changed. */
+  update(
+    id: string,
+    changes: { date?: Date; valueText?: string | null },
+  ): boolean {
+    const sets: string[] = [];
+    const params: SqlParam[] = [];
+    if (changes.date !== undefined) {
+      sets.push("date = ?", "date_unix_ms = ?");
+      params.push(toLocalISOString(changes.date), changes.date.getTime());
+    }
+    if (changes.valueText !== undefined) {
+      sets.push("value_text = ?");
+      params.push(changes.valueText);
+    }
+    if (sets.length === 0) return false;
+    // RETURNING, because SqlDriver.run reports no change count.
+    return (
+      this.db.all(
+        `UPDATE entries SET ${sets.join(", ")}
+         WHERE id = ? AND backend IS NULL RETURNING id`,
+        [...params, id],
+      ).length > 0
+    );
+  }
+
+  /** Delete an entry. Like update, only an entry that was never mirrored:
+   * deleting a mirrored one would leave its health-backend copy behind,
+   * and the next backfill could bring it back. Returns whether a row went. */
+  delete(id: string): boolean {
+    return (
+      this.db.all(
+        `DELETE FROM entries WHERE id = ? AND backend IS NULL RETURNING id`,
+        [id],
+      ).length > 0
+    );
   }
 
   byKind(kind: string): Entry[] {
