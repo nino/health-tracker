@@ -249,6 +249,85 @@ describe("EntryStore", () => {
     );
   });
 
+  test("update changes date and text, and the new date sorts and counts", () => {
+    const store = freshStore();
+    const first = store.add(
+      "note",
+      0,
+      new Date("2026-07-10T08:00:00Z"),
+      new Date("2026-07-10T08:00:00Z"),
+      "first",
+    );
+    store.add(
+      "note",
+      0,
+      new Date("2026-07-11T08:00:00Z"),
+      new Date("2026-07-11T08:00:00Z"),
+      "second",
+    );
+
+    expect(
+      store.update(first.id, {
+        date: new Date("2026-07-12T08:00:00Z"),
+        valueText: "first, edited",
+      }),
+    ).toBe(true);
+
+    const notes = store.byKind("note");
+    expect(notes.map((e) => e.valueText)).toEqual(["second", "first, edited"]);
+    expect(notes[1].id).toBe(first.id);
+    // logged_at is when it was saved, not the sample date: untouched.
+    expect(notes[1].loggedAt.getTime()).toBe(
+      new Date("2026-07-10T08:00:00Z").getTime(),
+    );
+    expect(store.lastDates().get("note")?.getTime()).toBe(
+      new Date("2026-07-12T08:00:00Z").getTime(),
+    );
+  });
+
+  test("update can clear an event comment and leaves the value alone", () => {
+    const store = freshStore();
+    const event = store.add(
+      "custom:e",
+      1,
+      new Date("2026-07-10T08:00:00Z"),
+      new Date(),
+      "comment",
+    );
+    expect(store.update(event.id, { valueText: null })).toBe(true);
+    const [after] = store.byKind("custom:e");
+    expect(after.valueText).toBeNull();
+    expect(after.value).toBe(1);
+    expect(after.date.getTime()).toBe(event.date.getTime());
+    expect(store.update(event.id, {})).toBe(false);
+  });
+
+  test("delete removes only that entry", () => {
+    const store = freshStore();
+    const a = store.add("note", 0, new Date("2026-07-10T08:00:00Z"));
+    const b = store.add("note", 0, new Date("2026-07-11T08:00:00Z"));
+    expect(store.delete(a.id)).toBe(true);
+    expect(store.byKind("note").map((e) => e.id)).toEqual([b.id]);
+    expect(store.delete(a.id)).toBe(false);
+    expect(store.delete("no-such-id")).toBe(false);
+  });
+
+  test("mirrored or in-flight entries can't be edited or deleted", () => {
+    const store = freshStore();
+    const synced = store.add("mood", 5, new Date("2026-07-10T08:00:00Z"));
+    store.markSynced(synced.id, "healthkit", "sample-1");
+    const claimed = store.add("mood", 6, new Date("2026-07-11T08:00:00Z"));
+    store.claimForMirror(claimed.id, "healthkit");
+
+    for (const id of [synced.id, claimed.id]) {
+      expect(store.update(id, { date: new Date("2026-07-01T08:00:00Z") })).toBe(
+        false,
+      );
+      expect(store.delete(id)).toBe(false);
+    }
+    expect(store.byKind("mood").map((e) => e.value)).toEqual([5, 6]);
+  });
+
   test("unsynced/markSynced round-trip", () => {
     const store = freshStore();
     const entry = store.add(

@@ -6,6 +6,7 @@ import {
   importBackendHistory,
   mirrorPending,
 } from "../backends";
+import { type Entry } from "../store/entryStore";
 import { entryCategory } from "../telemetry/events";
 import { appDb, entryStore } from "./appDb";
 import { entryKeys } from "./queries";
@@ -61,7 +62,28 @@ export function saveEntry(
   valueText: string | null = null,
 ): void {
   entryStore.add(kind, value, date, new Date(), valueText);
+  invalidateKind(queryClient, kind);
+  void mirror().catch((error) => reportError(error, "mirror"));
+}
+
+function invalidateKind(queryClient: QueryClient, kind: string): void {
   void queryClient.invalidateQueries({ queryKey: entryKeys.byKind(kind) });
   void queryClient.invalidateQueries({ queryKey: entryKeys.lastDates() });
-  void mirror().catch((error) => reportError(error, "mirror"));
+}
+
+/** Edit a quick note's or event's date and text. Those never mirror, so
+ * there is no backend copy to update (the store refuses mirrored entries). */
+export function updateEntry(
+  queryClient: QueryClient,
+  entry: Entry,
+  changes: { date: Date; valueText: string | null },
+): void {
+  entryStore.update(entry.id, changes);
+  invalidateKind(queryClient, entry.kind);
+}
+
+/** Delete a quick note or event entry (see updateEntry). */
+export function deleteEntry(queryClient: QueryClient, entry: Entry): void {
+  entryStore.delete(entry.id);
+  invalidateKind(queryClient, entry.kind);
 }

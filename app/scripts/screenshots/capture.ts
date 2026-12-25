@@ -204,11 +204,29 @@ await page.screenshot({ path: name("history-symptoms") });
 await page.getByText("⚖️ Weight").last().scrollIntoViewIfNeeded();
 await page.waitForTimeout(600);
 await page.screenshot({ path: name("history-numeric") });
-// The event cards sit at the bottom of the history sheet: Dishes (logged
-// with comments, listed under its chart), then Flossed (chart only).
+// The event cards sit near the bottom of the history sheet: Dishes (logged
+// with comments), then Flossed (no comments). Each lists its latest
+// occurrences under the chart.
 await page.getByText("Dishes · per week").scrollIntoViewIfNeeded();
 await page.waitForTimeout(600);
 await page.screenshot({ path: name("history-event-comments") });
+// The Quick Notes card closes the sheet; a row opens the edit sheet.
+await page.getByText("📝 Quick Notes").scrollIntoViewIfNeeded();
+await page.waitForTimeout(600);
+await page.screenshot({ path: name("history-notes") });
+await page.getByText("Headache eased after a walk outside.").click();
+await page
+  .getByText("Tap Again to Delete")
+  .or(page.getByText("Delete", { exact: true }))
+  .waitFor();
+await page.waitForTimeout(400);
+await page.screenshot({ path: name("note-edit") });
+await page.getByText("Delete", { exact: true }).click();
+await page.getByText("Tap Again to Delete").waitFor();
+await page.waitForTimeout(200);
+await page.screenshot({ path: name("note-delete-confirm") });
+await page.getByText("Cancel").click();
+await page.getByText("📝 Quick Notes").waitFor();
 const flossed = page.getByText("Flossed · per week");
 await flossed.scrollIntoViewIfNeeded();
 await page.waitForTimeout(600);

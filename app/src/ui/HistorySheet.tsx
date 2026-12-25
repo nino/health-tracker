@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import {
   customItemsOptions,
@@ -9,6 +9,7 @@ import {
 } from "../app/queries";
 import { METRICS, SYMPTOMS, type Metric, type Symptom } from "../catalog";
 import { customItemToMetric, customItemToSymptom } from "../catalog/custom";
+import { NOTE } from "../catalog/note";
 import { chartOptions } from "../catalog/valueKind";
 import {
   aggregatePoints,
@@ -18,12 +19,14 @@ import {
 } from "../lib/chartAggregate";
 import { numericDomain, type ChartInputPoint } from "../lib/chartGeometry";
 import { customEntryKind, type CustomItem } from "../store/customItems";
+import { type Entry } from "../store/entryStore";
 import { BarChart } from "./BarChart";
+import { EntryEditSheet } from "./EntryEditSheet";
 import { LineChart } from "./LineChart";
 import { SegmentedControl } from "./SegmentedControl";
 import { SheetModal } from "./SheetModal";
 import { useTheme } from "./theme";
-import { Surface } from "./Surface";
+import { rowDivider, Surface } from "./Surface";
 import { Text } from "./Text";
 
 // One single-series chart per metric and enabled symptom, all from the local
@@ -164,13 +167,83 @@ function NumericChartCard(props: {
   );
 }
 
-// Event items chart as occurrences per week — the display-mode control
-// doesn't apply (a raw scatter of "1" carries no information). Entries
-// logged with a comment are listed under the chart, newest first, capped so
-// one prolific item can't make the sheet unscrollable.
-const MAX_COMMENTS = 20;
+// Quick notes and event entries are listed newest first, each row opening
+// EntryEditSheet. A list starts with the latest LIST_PREVIEW, so every card
+// stays short and the sheet stays browsable; "Show all" expands it.
+const LIST_PREVIEW = 5;
 
-function EventChartCard(props: { item: CustomItem; color: string }) {
+interface EditTarget {
+  entry: Entry;
+  title: string;
+  textRequired: boolean;
+  placeholder: string;
+}
+
+function formatWhen(date: Date): string {
+  return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+}
+
+function EntryList(props: {
+  /** Oldest first, as byKind returns them. */
+  entries: Entry[];
+  /** Shown for an entry without text (an event logged with no comment). */
+  noTextLabel: string;
+  onSelect: (entry: Entry) => void;
+}) {
+  const theme = useTheme();
+  const [showAll, setShowAll] = useState(false);
+  const newestFirst = [...props.entries].reverse();
+  const shown = showAll ? newestFirst : newestFirst.slice(0, LIST_PREVIEW);
+  return (
+    <View>
+      {shown.map((entry, index) => (
+        <Pressable
+          key={entry.id}
+          onPress={() => props.onSelect(entry)}
+          accessibilityRole="button"
+          accessibilityHint="Edit or delete"
+          style={({ pressed }) => [
+            styles.row,
+            index > 0 && rowDivider(theme),
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={[styles.rowDate, { color: theme.secondaryText }]}>
+            {formatWhen(entry.date)}
+          </Text>
+          {entry.valueText !== null ? (
+            <Text style={{ color: theme.text }}>{entry.valueText}</Text>
+          ) : (
+            <Text style={[styles.noText, { color: theme.secondaryText }]}>
+              {props.noTextLabel}
+            </Text>
+          )}
+        </Pressable>
+      ))}
+      {newestFirst.length > LIST_PREVIEW && (
+        <Pressable onPress={() => setShowAll(!showAll)} hitSlop={8}>
+          <Text style={[styles.showAll, { color: theme.tint }]}>
+            {showAll
+              ? `Show the latest ${LIST_PREVIEW}`
+              : `Show all ${newestFirst.length}`}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+// Event items chart as occurrences per week — the display-mode control
+// doesn't apply (a raw scatter of "1" carries no information). Every
+// occurrence is listed under the chart, with its comment if it has one.
+function EventChartCard(props: {
+  item: CustomItem;
+  color: string;
+  onEdit: (target: EditTarget) => void;
+}) {
   const theme = useTheme();
   const kind = customEntryKind(props.item.id);
   const entries = useQuery(entriesByKindOptions(kind));
@@ -179,13 +252,12 @@ function EventChartCard(props: { item: CustomItem; color: string }) {
     all.map((e) => e.date),
     new Date(),
   );
-  const commented = all.filter((e) => e.valueText !== null);
-  const latest = commented.slice(-MAX_COMMENTS).reverse();
+  const title = `${props.item.icon} ${props.item.name}`;
 
   return (
     <Surface style={styles.card}>
       <Text style={[styles.cardTitle, { color: theme.text }]}>
-        {props.item.icon} {props.item.name} · per week
+        {title} · per week
       </Text>
       {points.length === 0 ? (
         <Text style={[styles.empty, { color: theme.secondaryText }]}>
@@ -194,18 +266,49 @@ function EventChartCard(props: { item: CustomItem; color: string }) {
       ) : (
         <BarChart points={points} color={props.color} />
       )}
-      {latest.map((entry) => (
-        <View key={entry.id} style={styles.comment}>
-          <Text style={[styles.commentDate, { color: theme.secondaryText }]}>
-            {entry.date.toLocaleDateString()}
-          </Text>
-          <Text style={{ color: theme.text }}>{entry.valueText}</Text>
-        </View>
-      ))}
-      {commented.length > MAX_COMMENTS && (
+      <EntryList
+        entries={all}
+        noTextLabel="No comment"
+        onSelect={(entry) =>
+          props.onEdit({
+            entry,
+            title,
+            textRequired: false,
+            placeholder: "Comment (optional)",
+          })
+        }
+      />
+    </Surface>
+  );
+}
+
+// Quick notes have no chart, only the list.
+function NotesCard(props: { onEdit: (target: EditTarget) => void }) {
+  const theme = useTheme();
+  const entries = useQuery(entriesByKindOptions(NOTE.id));
+  const all = entries.data ?? [];
+  const title = `${NOTE.icon} ${NOTE.name}s`;
+
+  return (
+    <Surface style={styles.card}>
+      <Text style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>
+      {all.length === 0 ? (
         <Text style={[styles.empty, { color: theme.secondaryText }]}>
-          Showing the latest {MAX_COMMENTS} of {commented.length} comments.
+          Nothing logged yet.
         </Text>
+      ) : (
+        <EntryList
+          entries={all}
+          noTextLabel=""
+          onSelect={(entry) =>
+            props.onEdit({
+              entry,
+              title: `${NOTE.icon} ${NOTE.name}`,
+              textRequired: true,
+              placeholder: "What happened?",
+            })
+          }
+        />
       )}
     </Surface>
   );
@@ -224,6 +327,7 @@ export function HistorySheet(props: { onClose: () => void }) {
       .map(customItemToSymptom),
   ].sort((a, b) => a.name.localeCompare(b.name));
   const customRating = custom.filter((item) => item.kind === "rating");
+  const [editing, setEditing] = useState<EditTarget | null>(null);
 
   return (
     <SheetModal visible title="History" onClose={props.onClose}>
@@ -268,8 +372,20 @@ export function HistorySheet(props: { onClose: () => void }) {
             key={item.id}
             item={item}
             color={theme.series.neutral}
+            onEdit={setEditing}
           />
         ))}
+      <NotesCard onEdit={setEditing} />
+      {editing !== null && (
+        <EntryEditSheet
+          key={editing.entry.id}
+          entry={editing.entry}
+          title={editing.title}
+          textRequired={editing.textRequired}
+          placeholder={editing.placeholder}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </SheetModal>
   );
 }
@@ -278,6 +394,9 @@ const styles = StyleSheet.create({
   card: { padding: 14, gap: 8 },
   cardTitle: { fontWeight: "600" },
   empty: { fontSize: 13 },
-  comment: { gap: 1 },
-  commentDate: { fontSize: 11 },
+  row: { gap: 1, paddingVertical: 8 },
+  rowDate: { fontSize: 11 },
+  noText: { fontStyle: "italic" },
+  pressed: { opacity: 0.6 },
+  showAll: { paddingTop: 8, fontSize: 15 },
 });
